@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.obsidian/
+.vite/
+*.local
+coverage/
+*.tsbuildinfo
+desktop.ini
