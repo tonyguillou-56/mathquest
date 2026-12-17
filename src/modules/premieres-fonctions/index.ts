@@ -99,13 +99,18 @@ export const premieresFonctionsModule: MathModule = {
         skillTag: `fonctions-n${difficulty}-formule`,
         skillLabel: 'Exprimer « en fonction de »',
         prompt: {
-          instruction: 'Choisis la formule qui traduit correctement cette situation :',
+          instruction: `Écris la formule donnant ${data.lhsLabel} en fonction de ${data.variable} :`,
           content: { kind: 'text', value: data.promptText },
         },
-        inputKind: 'choice-cards',
+        inputKind: 'math-editor',
         inputConfig: {
-          choices: data.choices,
-          choiceColumns: 2,
+          allowFraction: false,
+          allowOperators: true,
+          allowParens: true,
+          allowDecimal: false,
+          allowVariables: [data.variable],
+          allowPowers: Boolean(data.usesPower || difficulty === 3),
+          placeholder: `Expression avec ${data.variable} (ex. : 3${data.variable} + 2)`,
         },
         payload,
       };

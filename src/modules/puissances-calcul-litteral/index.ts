@@ -114,10 +114,14 @@ export const puissancesCalculLitteralModule: MathModule = {
             instruction: 'Écris ce nombre sous la forme d’un carré ou d’un cube :',
             content: { kind: 'latex', value: String(data.targetNumber) },
           },
-          inputKind: 'choice-cards',
+          inputKind: 'math-editor',
           inputConfig: {
-            choices: data.choices,
-            choiceColumns: 2,
+            allowFraction: false,
+            allowOperators: false,
+            allowParens: false,
+            allowDecimal: false,
+            allowPowers: true,
+            placeholder: 'Ex. : 5² ou 10³',
           },
           payload,
         };
@@ -270,10 +274,20 @@ export const puissancesCalculLitteralModule: MathModule = {
           instruction: instr,
           content: { kind: 'latex', value: data.promptLatex },
         },
-        inputKind: 'choice-cards',
+        inputKind: 'math-editor',
         inputConfig: {
-          choices: data.choices,
-          choiceColumns: 2,
+          allowFraction: false,
+          allowOperators: true,
+          allowParens: true,
+          allowDecimal: false,
+          allowVariables: ['x'],
+          allowPowers: Boolean(data.allowPowers),
+          placeholder:
+            data.subKind === 'factoriser'
+              ? 'Ex. : 3(x + 2)'
+              : data.allowPowers
+                ? 'Ex. : x² + 3x'
+                : 'Ex. : 3x + 6',
         },
         payload,
       };
@@ -323,14 +337,19 @@ export const puissancesCalculLitteralModule: MathModule = {
           instruction: 'Observe la suite de motifs ci-dessous :',
           content: {
             kind: 'text',
-            value: 'Quelle formule donne le nombre de carrés à l’Étape n ?',
+            value: 'Écris une expression avec n qui donne le nombre de carrés à l’Étape n :',
           },
           visual: data.visual,
         },
-        inputKind: 'choice-cards',
+        inputKind: 'math-editor',
         inputConfig: {
-          choices: data.choices,
-          choiceColumns: 2,
+          allowFraction: false,
+          allowOperators: true,
+          allowParens: true,
+          allowDecimal: false,
+          allowVariables: ['n'],
+          allowPowers: difficulty >= 2,
+          placeholder: 'Expression avec n (ex. : 2n + 1)',
         },
         payload,
       };
@@ -348,10 +367,15 @@ export const puissancesCalculLitteralModule: MathModule = {
           instruction: 'Traduis cette situation par une expression littérale :',
           content: { kind: 'text', value: data.promptText },
         },
-        inputKind: 'choice-cards',
+        inputKind: 'math-editor',
         inputConfig: {
-          choices: data.choices,
-          choiceColumns: 2,
+          allowFraction: false,
+          allowOperators: true,
+          allowParens: true,
+          allowDecimal: false,
+          allowVariables: [data.variable],
+          allowPowers: Boolean(data.usesPower || difficulty >= 2),
+          placeholder: `Expression avec ${data.variable}`,
         },
         payload,
       };

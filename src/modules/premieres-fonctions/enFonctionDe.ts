@@ -1,18 +1,21 @@
+import { validateAlgebraAnswer } from '../../core/algebra';
 import type {
-  ChoiceOption,
   DecompositionStep,
   Difficulty,
   ExerciseVisual,
   ValidationResult,
 } from '../../core/types';
-import { formatFr, formatLtx, parseNumInput, pick, randInt, shuffle } from './helpers';
+import { formatFr, formatLtx, parseNumInput, pick, randInt } from './helpers';
 
 export type EnFonctionPayload =
   | {
       subKind: 'produire-formule';
       promptText: string;
-      choices: ChoiceOption[];
-      correctChoiceId: string;
+      variable: 'x' | 'n';
+      lhsLabel: string;
+      expectedExpr: string;
+      expectedLatex: string;
+      usesPower?: boolean;
       explanation: string;
     }
   | {
@@ -29,69 +32,84 @@ export function generateProduireFormule(difficulty: Difficulty): Extract<
   EnFonctionPayload,
   { subKind: 'produire-formule' }
 > {
-  const templates: Array<() => {
+  const templatesLevel1to2: Array<() => {
     text: string;
+    variable: 'x' | 'n';
+    lhsLabel: string;
     ok: string;
-    decoys: [string, string, string];
     exp: string;
+    usesPower?: boolean;
   }> = [
     () => {
       const p = randInt(5, 9);
       return {
         text: `Une place de cinéma coûte ${p} €. Exprime le prix total P (en €) en fonction du nombre n de places achetées.`,
-        ok: `P = ${p}n`,
-        decoys: [`P = n + ${p}`, `P = \\frac{n}{${p}}`, `P = ${p} + 2n`],
-        exp: `Chaque place coûte ${p} € : pour n places, on paie ${p} × n = ${p}n €.`,
+        variable: 'n',
+        lhsLabel: 'P',
+        ok: `${p}n`,
+        exp: `Chaque place coûte ${p} € : pour n places, on paie ${p} × n = ${p}n € (P = ${p}n).`,
       };
     },
     () => {
       const fixed = randInt(4, 10);
       const hourly = randInt(2, 5);
       return {
-        text: `La location d’un vélo coûte ${fixed} € fixes plus ${hourly} € par heure. Exprime le prix P en fonction de la durée t (en heures).`,
-        ok: `P = ${hourly}t + ${fixed}`,
-        decoys: [
-          `P = ${fixed}t + ${hourly}`,
-          `P = (${fixed} + ${hourly})t`,
-          `P = ${hourly}t - ${fixed}`,
-        ],
-        exp: `On paie ${hourly} € pour chacune des t heures (${hourly}t), plus les ${fixed} € fixes : P = ${hourly}t + ${fixed}.`,
+        text: `La location d’un vélo coûte ${fixed} € fixes plus ${hourly} € par heure. Exprime le prix P en fonction de la durée x (en heures).`,
+        variable: 'x',
+        lhsLabel: 'P',
+        ok: `${hourly}x + ${fixed}`,
+        exp: `On paie ${hourly} € pour chacune des x heures (${hourly}x), plus les ${fixed} € fixes : P = ${hourly}x + ${fixed}.`,
       };
     },
     () => {
       const length = randInt(4, 10);
       return {
         text: `Un rectangle a pour longueur ${length} cm et pour largeur x cm. Exprime son périmètre P en fonction de x.`,
-        ok: `P = 2x + ${2 * length}`,
-        decoys: [`P = ${length}x`, `P = x + ${length}`, `P = 2x + ${length}`],
+        variable: 'x',
+        lhsLabel: 'P',
+        ok: `2x + ${2 * length}`,
         exp: `Périmètre = 2 × longueur + 2 × largeur = 2 × ${length} + 2 × x = 2x + ${2 * length}.`,
       };
     },
     () => {
       const rate = pick([10, 12, 15]);
       return {
-        text: `Une imprimante imprime ${rate} pages par minute. Exprime le nombre total N de pages en fonction du temps t (en minutes).`,
-        ok: `N = ${rate}t`,
-        decoys: [`N = t + ${rate}`, `N = ${rate} - t`, `N = t^2`],
-        exp: `En t minutes, à ${rate} pages/min, on obtient ${rate} × t = ${rate}t pages.`,
+        text: `Une imprimante imprime ${rate} pages par minute. Exprime le nombre total N de pages en fonction du nombre n de minutes.`,
+        variable: 'n',
+        lhsLabel: 'N',
+        ok: `${rate}n`,
+        exp: `En n minutes, à ${rate} pages/min, on obtient ${rate} × n = ${rate}n pages.`,
       };
     },
   ];
 
-  const chosen = difficulty === 1 ? templates[0]!() : pick(templates)();
-  const choices = shuffle<ChoiceOption>([
-    { id: 'fn-ok', content: { kind: 'latex', value: chosen.ok } },
-    ...chosen.decoys.map((ltx, i) => ({
-      id: `fn-d-${i}`,
-      content: { kind: 'latex' as const, value: ltx },
-    })),
-  ]);
+  const squareAreaTemplate = () => {
+    const border = randInt(2, 6);
+    return {
+      text: `Un jardin carré de côté x m possède une terrasse fixe de ${border} m² en plus. Exprime l’aire totale A (en m²) en fonction de x.`,
+      variable: 'x' as const,
+      lhsLabel: 'A',
+      ok: `x^2 + ${border}`,
+      usesPower: true,
+      exp: `L’aire du carré vaut x × x = x², à laquelle on ajoute ${border} m² : A = x² + ${border}.`,
+    };
+  };
+
+  const chosen =
+    difficulty === 1
+      ? templatesLevel1to2[0]!()
+      : difficulty === 3 && Math.random() < 0.45
+        ? squareAreaTemplate()
+        : pick(templatesLevel1to2)();
 
   return {
     subKind: 'produire-formule',
     promptText: chosen.text,
-    choices,
-    correctChoiceId: 'fn-ok',
+    variable: chosen.variable,
+    lhsLabel: chosen.lhsLabel,
+    expectedExpr: chosen.ok,
+    expectedLatex: chosen.ok,
+    usesPower: chosen.usesPower,
     explanation: chosen.exp,
   };
 }
@@ -171,32 +189,39 @@ export function validateEnFonction(
   userAnswer: unknown,
 ): ValidationResult {
   if (payload.subKind === 'produire-formule') {
-    const selectedId = typeof userAnswer === 'string' ? userAnswer : '';
-    const selected = payload.choices.find((c) => c.id === selectedId);
-    const expected = payload.choices.find((c) => c.id === payload.correctChoiceId)!;
+    const check = validateAlgebraAnswer({
+      userAnswer,
+      expectedExpr: payload.expectedExpr,
+      expectedLatex: payload.expectedLatex,
+      allowedVariables: [payload.variable],
+      requiredForm: 'any',
+      stripLhsVar: payload.lhsLabel,
+    });
 
-    if (selectedId === payload.correctChoiceId) {
+    if (check.isCorrect) {
       return {
         isCorrect: true,
         feedback: `Bravo ! ${payload.explanation}`,
-        expectedDisplay: expected.content,
-        userDisplay: selected?.content ?? expected.content,
+        expectedDisplay: { kind: 'latex', value: check.expectedLatex },
+        userDisplay: { kind: 'latex', value: check.userLatex },
       };
     }
 
     return {
       isCorrect: false,
-      feedback: `Pas tout à fait ! ${payload.explanation}`,
-      expectedDisplay: expected.content,
-      userDisplay: selected?.content ?? { kind: 'text', value: 'Aucun choix' },
+      feedback: check.parseError
+        ? check.parseError
+        : `Pas tout à fait ! ${payload.explanation}`,
+      expectedDisplay: { kind: 'latex', value: check.expectedLatex },
+      userDisplay: { kind: 'latex', value: check.userLatex },
       decomposition: {
         summary: payload.explanation,
         steps: [
           {
-            badge: 'y(x)',
+            badge: payload.variable,
             title: 'Traduire la dépendance entre grandeurs',
             description: payload.explanation,
-            mathLatex: expected.content.value,
+            mathLatex: `${payload.lhsLabel} = ${check.expectedLatex}`,
           },
         ],
       },

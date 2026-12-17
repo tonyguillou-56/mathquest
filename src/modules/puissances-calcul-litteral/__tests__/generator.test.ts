@@ -22,8 +22,10 @@ describe('puissances-calcul-litteral generator', () => {
 
           if (payload.family === 'puissances') {
             if (payload.data.subKind === 'ecrire-puissance') {
+              expect(ex.inputKind).toBe('math-editor');
+              expect(ex.inputConfig?.allowPowers).toBe(true);
               expect(
-                puissancesCalculLitteralModule.validateAnswer(ex, payload.data.correctChoiceId)
+                puissancesCalculLitteralModule.validateAnswer(ex, payload.data.expectedExpr)
                   .isCorrect,
               ).toBe(true);
             } else {
@@ -54,9 +56,10 @@ describe('puissances-calcul-litteral generator', () => {
               ).toBe(true);
             }
           } else if (payload.family === 'distributivite-litterale') {
-            expect(payload.data.choices).toHaveLength(4);
+            expect(ex.inputKind).toBe('math-editor');
+            expect(ex.inputConfig?.allowVariables).toEqual(['x']);
             expect(
-              puissancesCalculLitteralModule.validateAnswer(ex, payload.data.correctChoiceId)
+              puissancesCalculLitteralModule.validateAnswer(ex, payload.data.expectedExpr)
                 .isCorrect,
             ).toBe(true);
           } else if (payload.family === 'motifs-equations') {
@@ -64,8 +67,10 @@ describe('puissances-calcul-litteral generator', () => {
               payload.data.subKind === 'motif-formule' ||
               payload.data.subKind === 'produire-formule'
             ) {
+              expect(ex.inputKind).toBe('math-editor');
+              expect(ex.inputConfig?.allowVariables).toEqual([payload.data.variable]);
               expect(
-                puissancesCalculLitteralModule.validateAnswer(ex, payload.data.correctChoiceId)
+                puissancesCalculLitteralModule.validateAnswer(ex, payload.data.expectedExpr)
                   .isCorrect,
               ).toBe(true);
             } else {

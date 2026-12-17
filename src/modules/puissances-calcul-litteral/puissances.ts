@@ -1,10 +1,10 @@
+import { validateAlgebraAnswer } from '../../core/algebra';
 import type {
-  ChoiceOption,
   DecompositionStep,
   Difficulty,
   ValidationResult,
 } from '../../core/types';
-import { formatFr, formatLtx, parseNumInput, pick, randInt, shuffle } from './helpers';
+import { formatFr, formatLtx, parseNumInput, pick, randInt } from './helpers';
 
 export type PuissancesPayload =
   | {
@@ -17,8 +17,8 @@ export type PuissancesPayload =
   | {
       subKind: 'ecrire-puissance';
       targetNumber: number;
-      choices: ChoiceOption[];
-      correctChoiceId: string;
+      expectedExpr: string;
+      expectedLatex: string;
       explanation: string;
     }
   | {
@@ -43,27 +43,21 @@ export function generatePuissances(difficulty: Difficulty): PuissancesPayload {
       };
     }
 
-    const pairs: Array<{ n: number; ok: string; decoys: [string, string, string]; expText: string }> = [
-      { n: 9, ok: '3^2', decoys: ['3^3', '9^2', '2^3'], expText: '3 × 3 = 9, donc 9 = 3².' },
-      { n: 25, ok: '5^2', decoys: ['5^3', '2^5', '12^2'], expText: '5 × 5 = 25, donc 25 = 5².' },
-      { n: 49, ok: '7^2', decoys: ['7^3', '6^2', '8^2'], expText: '7 × 7 = 49, donc 49 = 7².' },
-      { n: 100, ok: '10^2', decoys: ['10^3', '2^{10}', '50^2'], expText: '10 × 10 = 100, donc 100 = 10².' },
-      { n: 1000, ok: '10^3', decoys: ['10^2', '100^2', '3^{10}'], expText: '10 × 10 × 10 = 1 000, donc 1 000 = 10³.' },
-      { n: 27, ok: '3^3', decoys: ['9^2', '3^2', '4^3'], expText: '3 × 3 × 3 = 27, donc 27 = 3³.' },
+    const pairs: Array<{ n: number; ok: string; expText: string }> = [
+      { n: 9, ok: '3^2', expText: '3 × 3 = 9, donc 9 = 3².' },
+      { n: 25, ok: '5^2', expText: '5 × 5 = 25, donc 25 = 5².' },
+      { n: 49, ok: '7^2', expText: '7 × 7 = 49, donc 49 = 7².' },
+      { n: 100, ok: '10^2', expText: '10 × 10 = 100, donc 100 = 10².' },
+      { n: 1000, ok: '10^3', expText: '10 × 10 × 10 = 1 000, donc 1 000 = 10³.' },
+      { n: 27, ok: '3^3', expText: '3 × 3 × 3 = 27, donc 27 = 3³.' },
     ];
     const item = pick(pairs);
     return {
       subKind: 'ecrire-puissance',
       targetNumber: item.n,
-      correctChoiceId: 'pw-ok',
+      expectedExpr: item.ok,
+      expectedLatex: item.ok,
       explanation: item.expText,
-      choices: shuffle<ChoiceOption>([
-        { id: 'pw-ok', content: { kind: 'latex', value: item.ok } },
-        ...item.decoys.map((ltx, i) => ({
-          id: `pw-d-${i}`,
-          content: { kind: 'latex' as const, value: ltx },
-        })),
-      ]),
     };
   }
 
@@ -81,25 +75,20 @@ export function generatePuissances(difficulty: Difficulty): PuissancesPayload {
       };
     }
     if (r < 0.7) {
-      const pairs: Array<{ n: number; ok: string; decoys: [string, string, string]; expText: string }> = [
-        { n: 121, ok: '11^2', decoys: ['11^3', '12^2', '9^2'], expText: '11 × 11 = 121.' },
-        { n: 144, ok: '12^2', decoys: ['11^2', '12^3', '72^2'], expText: '12 × 12 = 144.' },
-        { n: 125, ok: '5^3', decoys: ['5^2', '25^2', '15^2'], expText: '5 × 5 × 5 = 125.' },
-        { n: 1000, ok: '10^3', decoys: ['10^2', '100^2', '3^{10}'], expText: '10 × 10 × 10 = 1 000.' },
+      const pairs: Array<{ n: number; ok: string; expText: string }> = [
+        { n: 121, ok: '11^2', expText: '11 × 11 = 121.' },
+        { n: 144, ok: '12^2', expText: '12 × 12 = 144.' },
+        { n: 125, ok: '5^3', expText: '5 × 5 × 5 = 125.' },
+        { n: 64, ok: '8^2', expText: '8 × 8 = 64 (et 4 × 4 × 4 = 4³ = 64).' },
+        { n: 1000, ok: '10^3', expText: '10 × 10 × 10 = 1 000.' },
       ];
       const item = pick(pairs);
       return {
         subKind: 'ecrire-puissance',
         targetNumber: item.n,
-        correctChoiceId: 'pw-ok',
+        expectedExpr: item.ok,
+        expectedLatex: item.ok,
         explanation: item.expText,
-        choices: shuffle<ChoiceOption>([
-          { id: 'pw-ok', content: { kind: 'latex', value: item.ok } },
-          ...item.decoys.map((ltx, i) => ({
-            id: `pw-d-${i}`,
-            content: { kind: 'latex' as const, value: ltx },
-          })),
-        ]),
       };
     }
 
@@ -240,24 +229,33 @@ export function validatePuissances(
   userAnswer: unknown,
 ): ValidationResult {
   if (payload.subKind === 'ecrire-puissance') {
-    const selectedId = typeof userAnswer === 'string' ? userAnswer : '';
-    const selected = payload.choices.find((c) => c.id === selectedId);
-    const expected = payload.choices.find((c) => c.id === payload.correctChoiceId)!;
+    const check = validateAlgebraAnswer({
+      userAnswer,
+      expectedExpr: payload.expectedExpr,
+      expectedLatex: payload.expectedLatex,
+      allowedVariables: [],
+      requiredForm: 'power',
+    });
 
-    if (selectedId === payload.correctChoiceId) {
+    if (check.isCorrect) {
       return {
         isCorrect: true,
         feedback: `Bravo ! ${payload.explanation}`,
-        expectedDisplay: expected.content,
-        userDisplay: selected?.content ?? expected.content,
+        expectedDisplay: { kind: 'latex', value: check.expectedLatex },
+        userDisplay: { kind: 'latex', value: check.userLatex },
       };
     }
 
     return {
       isCorrect: false,
-      feedback: `Pas celle-ci ! ${payload.explanation}`,
-      expectedDisplay: expected.content,
-      userDisplay: selected?.content ?? { kind: 'text', value: 'Aucun choix' },
+      feedback: check.parseError
+        ? check.parseError
+        : check.formIssue === 'not-power'
+          ? 'La valeur est bonne, mais il faut l’écrire sous la forme d’une puissance (avec ² ou ³).'
+          : `Pas tout à fait ! ${payload.explanation}`,
+      ...(check.hint ? { hint: check.hint } : {}),
+      expectedDisplay: { kind: 'latex', value: check.expectedLatex },
+      userDisplay: { kind: 'latex', value: check.userLatex },
       decomposition: {
         summary: payload.explanation,
         steps: [
@@ -265,7 +263,7 @@ export function validatePuissances(
             badge: 'xⁿ',
             title: 'Décomposer en produit de facteurs égaux',
             description: payload.explanation,
-            mathLatex: `${payload.targetNumber} = ${expected.content.value}`,
+            mathLatex: `${payload.targetNumber} = ${check.expectedLatex}`,
           },
         ],
       },

@@ -9,6 +9,7 @@ import {
   loadDriveConfig,
   loadUsersVault,
   LOCAL_USERS_KEY,
+  removeUserFromVault,
   saveDriveConfig,
   saveUsersVault,
   slugifyUserId,
@@ -99,5 +100,17 @@ describe('usersStore', () => {
     expect(cfg.secretToken).toBe('secret-123');
     expect(cfg.autoSync).toBe(false);
     expect(window.localStorage.getItem(DRIVE_CONFIG_KEY)).toBeTruthy();
+  });
+
+  it('supprime proprement un profil du coffre local à la déconnexion sur appareil partagé', () => {
+    const u1 = createUserProfile('Jodie', 'Mochi', []);
+    const u2 = createUserProfile('Lucas', 'Bambou', [u1.id]);
+    const vault = {
+      activeUserId: u2.id,
+      users: { [u1.id]: u1, [u2.id]: u2 },
+    };
+    const next = removeUserFromVault(vault, u2.id);
+    expect(next.activeUserId).toBeNull();
+    expect(Object.keys(next.users)).toEqual(['jodie']);
   });
 });

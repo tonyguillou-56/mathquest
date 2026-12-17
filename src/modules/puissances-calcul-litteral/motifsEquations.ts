@@ -1,10 +1,10 @@
+import { validateAlgebraAnswer } from '../../core/algebra';
 import type {
-  ChoiceOption,
   Difficulty,
   ExerciseVisual,
   ValidationResult,
 } from '../../core/types';
-import { formatFr, formatLtx, parseNumInput, pick, randInt, shuffle } from './helpers';
+import { formatFr, formatLtx, parseNumInput, pick, randInt } from './helpers';
 
 export type MotifsEquationsPayload =
   | {
@@ -16,16 +16,19 @@ export type MotifsEquationsPayload =
     }
   | {
       subKind: 'motif-formule';
-      choices: ChoiceOption[];
-      correctChoiceId: string;
+      variable: 'n';
+      expectedExpr: string;
+      expectedLatex: string;
       explanation: string;
       visual: ExerciseVisual;
     }
   | {
       subKind: 'produire-formule';
       promptText: string;
-      choices: ChoiceOption[];
-      correctChoiceId: string;
+      variable: 'x' | 'n';
+      usesPower?: boolean;
+      expectedExpr: string;
+      expectedLatex: string;
       explanation: string;
     }
   | {
@@ -42,7 +45,6 @@ function buildPattern(type: 'row-plus' | 'l-shape' | 'cols' | 'double-plus', c: 
   countAt: (n: number) => number;
   formulaLatex: string;
   formulaText: string;
-  decoys: [string, string, string];
   explanation: string;
 } {
   const buildCells = (n: number) => {
@@ -87,7 +89,6 @@ function buildPattern(type: 'row-plus' | 'l-shape' | 'cols' | 'double-plus', c: 
       countAt: (n) => n + c,
       formulaLatex: `n + ${c}`,
       formulaText: `n + ${c}`,
-      decoys: [`${c}n`, `n + ${c + 1}`, `2n + ${c}`],
       explanation: `À l’étape n, il y a n carrés bleus et toujours ${c} carrés oranges fixes : n + ${c}.`,
     };
   }
@@ -97,7 +98,6 @@ function buildPattern(type: 'row-plus' | 'l-shape' | 'cols' | 'double-plus', c: 
       countAt: (n) => 2 * n + 1,
       formulaLatex: '2n + 1',
       formulaText: '2n + 1',
-      decoys: ['2n', 'n + 2', '3n'],
       explanation: 'Il y a 1 carré orange au coin plus deux branches de longueur n : 2n + 1.',
     };
   }
@@ -107,7 +107,6 @@ function buildPattern(type: 'row-plus' | 'l-shape' | 'cols' | 'double-plus', c: 
       countAt: (n) => c * n,
       formulaLatex: `${c}n`,
       formulaText: `${c} × n`,
-      decoys: [`n + ${c}`, `${c + 1}n`, `n^2`],
       explanation: `À chaque étape n, il y a n colonnes de ${c} carrés : ${c}n.`,
     };
   }
@@ -116,7 +115,6 @@ function buildPattern(type: 'row-plus' | 'l-shape' | 'cols' | 'double-plus', c: 
     countAt: (n) => 2 * n + 2,
     formulaLatex: '2n + 2',
     formulaText: '2n + 2',
-    decoys: ['2n + 1', '4n', 'n + 4'],
     explanation: 'Il y a 2 rangées de n carrés bleus et 2 carrés oranges à droite : 2n + 2.',
   };
 }
@@ -129,7 +127,7 @@ export function generateMotifsEquations(difficulty: Difficulty): MotifsEquations
       difficulty === 1
         ? pick(['row-plus', 'cols'] as const)
         : pick(['l-shape', 'double-plus', 'cols'] as const);
-    const param = patternType === 'cols' ? randInt(2, 3) : randInt(2, 3);
+    const param = randInt(2, 3);
     const pat = buildPattern(patternType, param);
 
     if (difficulty === 1 || Math.random() < 0.5) {
@@ -145,25 +143,21 @@ export function generateMotifsEquations(difficulty: Difficulty): MotifsEquations
 
     return {
       subKind: 'motif-formule',
-      visual: pat.visual,
-      correctChoiceId: 'pat-ok',
+      variable: 'n',
+      expectedExpr: pat.formulaLatex,
+      expectedLatex: pat.formulaLatex,
       explanation: pat.explanation,
-      choices: shuffle<ChoiceOption>([
-        { id: 'pat-ok', content: { kind: 'latex', value: pat.formulaLatex } },
-        ...pat.decoys.map((ltx, i) => ({
-          id: `pat-d-${i}`,
-          content: { kind: 'latex' as const, value: ltx },
-        })),
-      ]),
+      visual: pat.visual,
     };
   }
 
   if (roll < 0.65) {
-    // produire-formule
+    // produire-formule : variables harmonisées sur x et n pour saisie active
     const templates: Array<() => {
       prompt: string;
+      variable: 'x' | 'n';
+      usesPower?: boolean;
       ok: string;
-      decoys: [string, string, string];
       exp: string;
     }> = [
       () => {
@@ -171,48 +165,52 @@ export function generateMotifsEquations(difficulty: Difficulty): MotifsEquations
         const name = k === 2 ? 'double' : 'triple';
         const add = randInt(2, 8);
         return {
-          prompt: `On note n un nombre entier. Quelle expression donne le ${name} de n augmenté de ${add} ?`,
+          prompt: `On note n un nombre entier. Écris l’expression qui donne le ${name} de n augmenté de ${add}.`,
+          variable: 'n',
           ok: `${k}n + ${add}`,
-          decoys: [`${k}(n + ${add})`, `n + ${k + add}`, `n^${k} + ${add}`],
           exp: `Le ${name} de n est ${k}n ; augmenté de ${add}, cela donne ${k}n + ${add}.`,
         };
       },
       () => ({
-        prompt: 'On note n un nombre entier. Quelle expression donne son successeur (le nombre juste après) ?',
+        prompt: 'On note n un nombre entier. Écris l’expression de son successeur (le nombre juste après).',
+        variable: 'n',
         ok: 'n + 1',
-        decoys: ['n - 1', '2n', 'n + 2'],
         exp: 'Le successeur d’un entier n est n + 1 (et son prédécesseur est n − 1).',
       }),
       () => ({
-        prompt: 'Un carré a pour côté c. Quelle formule donne son périmètre ?',
-        ok: '4c',
-        decoys: ['c^2', '2c', 'c + 4'],
-        exp: 'Un carré a 4 côtés égaux de longueur c : son périmètre est 4 × c = 4c (son aire est c²).',
+        prompt: 'Un carré a pour côté x. Écris la formule de son périmètre en fonction de x.',
+        variable: 'x',
+        ok: '4x',
+        exp: 'Un carré a 4 côtés égaux de longueur x : son périmètre est 4 × x = 4x.',
+      }),
+      () => ({
+        prompt: 'Un carré a pour côté x. Écris la formule de son aire en fonction de x.',
+        variable: 'x',
+        usesPower: true,
+        ok: 'x^2',
+        exp: 'L’aire d’un carré de côté x vaut côté × côté = x × x = x².',
       }),
       () => {
         const l = randInt(3, 9);
         return {
-          prompt: `Un rectangle a pour longueur ${l} et pour largeur x. Quelle formule donne son aire ?`,
+          prompt: `Un rectangle a pour longueur ${l} et pour largeur x. Écris la formule de son aire en fonction de x.`,
+          variable: 'x',
           ok: `${l}x`,
-          decoys: [`2(${l} + x)`, `${l} + x`, `${l} + 2x`],
           exp: `L’aire d’un rectangle vaut longueur × largeur = ${l} × x = ${l}x.`,
         };
       },
     ];
 
-    const chosen = pick(templates)();
+    const pool = difficulty === 1 ? templates.filter((_, idx) => idx !== 3) : templates;
+    const chosen = pick(pool)();
     return {
       subKind: 'produire-formule',
       promptText: chosen.prompt,
-      correctChoiceId: 'fm-ok',
+      variable: chosen.variable,
+      usesPower: chosen.usesPower,
+      expectedExpr: chosen.ok,
+      expectedLatex: chosen.ok,
       explanation: chosen.exp,
-      choices: shuffle<ChoiceOption>([
-        { id: 'fm-ok', content: { kind: 'latex', value: chosen.ok } },
-        ...chosen.decoys.map((ltx, i) => ({
-          id: `fm-d-${i}`,
-          content: { kind: 'latex' as const, value: ltx },
-        })),
-      ]),
     };
   }
 
@@ -264,32 +262,38 @@ export function validateMotifsEquations(
   userAnswer: unknown,
 ): ValidationResult {
   if (payload.subKind === 'motif-formule' || payload.subKind === 'produire-formule') {
-    const selectedId = typeof userAnswer === 'string' ? userAnswer : '';
-    const selected = payload.choices.find((c) => c.id === selectedId);
-    const expected = payload.choices.find((c) => c.id === payload.correctChoiceId)!;
+    const check = validateAlgebraAnswer({
+      userAnswer,
+      expectedExpr: payload.expectedExpr,
+      expectedLatex: payload.expectedLatex,
+      allowedVariables: [payload.variable],
+      requiredForm: 'any',
+    });
 
-    if (selectedId === payload.correctChoiceId) {
+    if (check.isCorrect) {
       return {
         isCorrect: true,
         feedback: `Bravo ! ${payload.explanation}`,
-        expectedDisplay: expected.content,
-        userDisplay: selected?.content ?? expected.content,
+        expectedDisplay: { kind: 'latex', value: check.expectedLatex },
+        userDisplay: { kind: 'latex', value: check.userLatex },
       };
     }
 
     return {
       isCorrect: false,
-      feedback: `Pas celle-ci ! ${payload.explanation}`,
-      expectedDisplay: expected.content,
-      userDisplay: selected?.content ?? { kind: 'text', value: 'Aucun choix' },
+      feedback: check.parseError
+        ? check.parseError
+        : `Pas tout à fait ! ${payload.explanation}`,
+      expectedDisplay: { kind: 'latex', value: check.expectedLatex },
+      userDisplay: { kind: 'latex', value: check.userLatex },
       decomposition: {
         summary: payload.explanation,
         steps: [
           {
-            badge: 'n',
-            title: 'Repérer la structure générale',
+            badge: payload.variable,
+            title: 'Traduire par une expression littérale',
             description: payload.explanation,
-            mathLatex: expected.content.value,
+            mathLatex: check.expectedLatex,
           },
         ],
       },

@@ -5,47 +5,60 @@ import {
   Cloud,
   CloudOff,
   Loader2,
+  Lock,
   Plus,
   RefreshCw,
   Settings,
+  Shield,
   Sparkles,
   UserPlus,
+  X,
 } from 'lucide-react';
-import { RedPandaMascot } from '../components/RedPandaMascot';
+import { MascotAvatar } from '../components/MascotAvatar';
 import type { MergedUserEntry } from '../core/driveSync';
-import { getLevelInfo } from '../core/progression';
+import { getBadgeById } from '../core/progression';
 import type { SyncStatus } from '../core/types';
 
 interface ProfileSelectorScreenProps {
   users: MergedUserEntry[];
   driveConfigured: boolean;
+  allowSelfSignup: boolean;
   syncStatus: SyncStatus;
   syncMessage: string | null;
+  authNotice?: string | null;
   loadingUserId: string | null;
   onSelectUser: (userId: string) => void;
   onCreateUser: (name: string, mascotName: string) => void;
   onRefreshDrive: () => void;
   onOpenSettings: () => void;
+  onDismissAuthNotice?: () => void;
 }
 
 export function ProfileSelectorScreen({
   users,
   driveConfigured,
+  allowSelfSignup,
   syncStatus,
   syncMessage,
+  authNotice,
   loadingUserId,
   onSelectUser,
   onCreateUser,
   onRefreshDrive,
   onOpenSettings,
+  onDismissAuthNotice,
 }: ProfileSelectorScreenProps) {
-  const [showCreateForm, setShowCreateForm] = useState(users.length === 0);
+  const canSelfSignup = !driveConfigured || allowSelfSignup;
+  const [showCreateForm, setShowCreateForm] = useState(
+    () => users.length === 0 && canSelfSignup,
+  );
   const [nameInput, setNameInput] = useState('');
   const [mascotInput, setMascotInput] = useState('Mochi');
   const [formError, setFormError] = useState<string | null>(null);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canSelfSignup) return;
     const cleanName = nameInput.trim();
     if (!cleanName) {
       setFormError('Saisis un prénom pour créer le profil.');
@@ -65,7 +78,7 @@ export function ProfileSelectorScreen({
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-4">
             <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-3xl bg-white/20 p-1 shadow-inner backdrop-blur-xs">
-              <RedPandaMascot mood="happy" accessory="none" size="lg" />
+              <MascotAvatar species="red-panda" mood="happy" accessory="none" size="lg" />
             </div>
             <div>
               <div className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-xs font-bold">
@@ -76,12 +89,33 @@ export function ProfileSelectorScreen({
                 Qui s’entraîne aujourd’hui ?
               </h1>
               <p className="mt-1 text-sm text-white/90">
-                Choisis ton profil ou crée-en un nouveau pour sauvegarder tes progrès et ton suivi Markdown sur Google Drive.
+                {driveConfigured
+                  ? 'Clique sur ta fiche puis saisis ton code PIN à 6 chiffres pour retrouver tes îles et ton compagnon.'
+                  : 'Choisis ton profil ou crée-en un nouveau pour sauvegarder tes progrès et ton suivi Markdown.'}
               </p>
             </div>
           </div>
         </div>
       </section>
+
+      {authNotice && (
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="h-4.5 w-4.5 shrink-0" />
+            <span>{authNotice}</span>
+          </div>
+          {onDismissAuthNotice && (
+            <button
+              type="button"
+              onClick={onDismissAuthNotice}
+              aria-label="Fermer le message"
+              className="rounded-lg p-1 hover:bg-amber-200/60 dark:hover:bg-amber-900/60"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+      )}
 
       {/* État Google Drive */}
       <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
@@ -101,7 +135,7 @@ export function ProfileSelectorScreen({
                 </div>
                 <div className="text-xs text-slate-500 dark:text-slate-400">
                   {syncMessage ||
-                    'Un fichier <Prenom>.md + sauvegarde JSON sont mis à jour automatiquement.'}
+                    'Profils protégés par code PIN à 6 chiffres et sauvegardés sur Google Drive.'}
                 </div>
               </div>
             </div>
@@ -134,7 +168,7 @@ export function ProfileSelectorScreen({
               <CloudOff className="h-5 w-5 text-slate-400" />
               <div>
                 <div className="font-bold text-slate-900 dark:text-white">
-                  Google Drive non encore configuré
+                  Mode local (Google Drive non configuré)
                 </div>
                 <div className="text-xs text-slate-500 dark:text-slate-400">
                   Tu peux jouer dès maintenant en local, ou renseigner ton Google Apps Script dans les Réglages.
@@ -153,13 +187,13 @@ export function ProfileSelectorScreen({
         )}
       </section>
 
-      {/* Liste des profils */}
+      {/* Liste des profils (confidentialisée : aucun XP ni compteur de sessions) */}
       <section className="space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-extrabold text-slate-900 dark:text-white">
             Profils disponibles ({users.length})
           </h2>
-          {!showCreateForm && (
+          {canSelfSignup && !showCreateForm && (
             <button
               type="button"
               onClick={() => setShowCreateForm(true)}
@@ -171,83 +205,118 @@ export function ProfileSelectorScreen({
           )}
         </div>
 
-        {users.length > 0 && (
+        {users.length > 0 ? (
           <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
             {users.map((user) => {
-              const lvl = getLevelInfo(user.xp);
               const isLoading = loadingUserId === user.id;
+              const featuredBadge = getBadgeById(user.featuredBadgeId);
+              const needsFirstLogin =
+                driveConfigured && (user.hasPin === false || user.mustChangePin === true);
+              const pinLocked = driveConfigured && !needsFirstLogin;
+
               return (
                 <button
                   key={user.id}
                   type="button"
                   disabled={loadingUserId !== null}
                   onClick={() => onSelectUser(user.id)}
-                  className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-xs transition hover:-translate-y-0.5 hover:border-orange-300 hover:shadow-md disabled:opacity-60 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-orange-700"
+                  className="mq-accent-card-hover group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-xs transition hover:-translate-y-0.5 hover:shadow-md disabled:opacity-60 dark:border-slate-800 dark:bg-slate-900"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3">
-                      <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-orange-50 ring-1 ring-orange-200/80 dark:bg-slate-800 dark:ring-slate-700">
+                      <div className="mq-accent-well flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl">
                         {isLoading ? (
-                          <Loader2 className="h-6 w-6 animate-spin text-orange-600" />
+                          <Loader2 className="mq-accent-text h-6 w-6 animate-spin" />
                         ) : (
-                          <RedPandaMascot
+                          <MascotAvatar
+                            species={user.equippedSpecies ?? 'red-panda'}
                             mood="happy"
                             accessory={user.equippedAccessory}
                             size="sm"
                           />
                         )}
                       </div>
-                      <div>
-                        <div className="text-lg font-extrabold text-slate-900 group-hover:text-orange-600 dark:text-white dark:group-hover:text-orange-400">
+                      <div className="min-w-0">
+                        <div className="truncate text-lg font-extrabold text-slate-900 dark:text-white">
                           {user.name}
                         </div>
-                        <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                          {user.mascotName} • Niv. {lvl.level}
+                        <div className="truncate text-xs font-semibold text-slate-500 dark:text-slate-400">
+                          Compagnon : {user.mascotName}
                         </div>
                       </div>
                     </div>
 
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
-                        user.source === 'synced'
-                          ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
-                          : user.source === 'drive'
-                            ? 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300'
-                            : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
-                      }`}
-                    >
-                      {user.source === 'synced'
-                        ? 'Synchronisé'
-                        : user.source === 'drive'
-                          ? 'Sur Drive'
-                          : 'Local'}
-                    </span>
+                    {needsFirstLogin ? (
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-900 dark:bg-amber-950/60 dark:text-amber-300">
+                        <Sparkles className="h-3 w-3" />
+                        <span>1ʳᵉ co.</span>
+                      </span>
+                    ) : pinLocked ? (
+                      <span
+                        title="Protégé par code PIN"
+                        className="inline-flex shrink-0 items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                      >
+                        <Lock className="h-3 w-3" />
+                        <span>PIN</span>
+                      </span>
+                    ) : (
+                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+                        Local
+                      </span>
+                    )}
                   </div>
 
-                  <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-2.5 text-xs font-semibold text-slate-600 dark:border-slate-800 dark:text-slate-400">
-                    <span>{user.xp} XP</span>
-                    <span>
-                      {user.sessionsCompleted} session{user.sessionsCompleted > 1 ? 's' : ''}
-                    </span>
-                  </div>
+                  {featuredBadge && (
+                    <div className="mt-3 flex items-center border-t border-slate-100 pt-2.5 dark:border-slate-800">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-900 ring-1 ring-amber-200 dark:bg-amber-950/40 dark:text-amber-200 dark:ring-amber-800">
+                        <span aria-hidden="true">{featuredBadge.emoji}</span>
+                        <span>{featuredBadge.title}</span>
+                      </span>
+                    </div>
+                  )}
                 </button>
               );
             })}
           </div>
+        ) : (
+          driveConfigured && (
+            <div className="rounded-2xl border border-dashed border-slate-300 bg-white/80 p-6 text-center text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-300">
+              Aucun profil élève n’est encore disponible sur Google Drive.
+            </div>
+          )
         )}
 
-        {/* Formulaire création utilisateur */}
-        {showCreateForm && (
+        {!canSelfSignup && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-slate-50/80 px-4 py-3 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400">
+            <div className="flex items-center gap-2">
+              <Shield className="h-4 w-4 shrink-0 text-slate-400" />
+              <span>
+                En mode classe, les comptes élèves sont créés ou réinitialisés par l’enseignant dans{' '}
+                <strong>Réglages → Espace Admin</strong>.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={onOpenSettings}
+              className="font-bold text-indigo-600 hover:underline dark:text-indigo-400"
+            >
+              Ouvrir l’Espace Admin
+            </button>
+          </div>
+        )}
+
+        {/* Formulaire création utilisateur (uniquement hors mode classe) */}
+        {canSelfSignup && showCreateForm && (
           <form
             onSubmit={handleSubmit}
-            className="rounded-2xl border-2 border-dashed border-orange-300 bg-orange-50/50 p-5 dark:border-orange-800/70 dark:bg-slate-900"
+            className="rounded-2xl border-2 border-dashed border-slate-300 bg-white/90 p-5 dark:border-slate-700 dark:bg-slate-900"
           >
             <div className="flex items-center gap-2 text-base font-extrabold text-slate-900 dark:text-white">
-              <UserPlus className="h-5 w-5 text-orange-600 dark:text-orange-400" />
+              <UserPlus className="mq-accent-text h-5 w-5" />
               <span>Créer un nouveau profil élève</span>
             </div>
             <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-              Un fichier Markdown dédié (<code>&lt;Prénom&gt;.md</code>) sera généré automatiquement sur Google Drive dès la création.
+              Un suivi Markdown dédié (<code>&lt;Prénom&gt;.md</code>) sera associé à ce profil.
             </p>
 
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -265,7 +334,7 @@ export function ProfileSelectorScreen({
                   value={nameInput}
                   onChange={(e) => setNameInput(e.target.value)}
                   placeholder="Ex. Jodie, Léo…"
-                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-orange-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[var(--mq-accent)] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 />
               </div>
 
@@ -283,7 +352,7 @@ export function ProfileSelectorScreen({
                   value={mascotInput}
                   onChange={(e) => setMascotInput(e.target.value)}
                   placeholder="Mochi"
-                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-orange-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[var(--mq-accent)] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 />
               </div>
             </div>

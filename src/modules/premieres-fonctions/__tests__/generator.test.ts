@@ -17,8 +17,10 @@ describe('premieres-fonctions generator', () => {
 
           if (payload.family === 'en-fonction') {
             if (payload.data.subKind === 'produire-formule') {
+              expect(ex.inputKind).toBe('math-editor');
+              expect(ex.inputConfig?.allowVariables).toEqual([payload.data.variable]);
               expect(
-                premieresFonctionsModule.validateAnswer(ex, payload.data.correctChoiceId)
+                premieresFonctionsModule.validateAnswer(ex, payload.data.expectedExpr)
                   .isCorrect,
               ).toBe(true);
             } else {

@@ -92,6 +92,72 @@
   --mq-accent-text: #bae6fd;
 }
 
+:root[data-palette="cerisier-sakura"] {
+  --mq-page-bg: #fff5f8;
+  --mq-hero-from: #ec4899;
+  --mq-hero-via: #f43f5e;
+  --mq-hero-to: #fb923c;
+  --mq-accent: #e11d48;
+  --mq-accent-hover: #be123c;
+  --mq-accent-soft: #ffe4e6;
+  --mq-accent-text: #9f1239;
+}
+
+.dark:root[data-palette="cerisier-sakura"] {
+  --mq-page-bg: #1a0e14;
+  --mq-hero-from: #be185d;
+  --mq-hero-via: #be123c;
+  --mq-hero-to: #c2410c;
+  --mq-accent: #fb7185;
+  --mq-accent-hover: #f43f5e;
+  --mq-accent-soft: rgba(244, 63, 94, 0.22);
+  --mq-accent-text: #fecdd3;
+}
+
+:root[data-palette="aurore-boreale"] {
+  --mq-page-bg: #f1fbfb;
+  --mq-hero-from: #0d9488;
+  --mq-hero-via: #0284c7;
+  --mq-hero-to: #4338ca;
+  --mq-accent: #0d9488;
+  --mq-accent-hover: #0f766e;
+  --mq-accent-soft: #ccfbf1;
+  --mq-accent-text: #115e59;
+}
+
+.dark:root[data-palette="aurore-boreale"] {
+  --mq-page-bg: #081519;
+  --mq-hero-from: #115e59;
+  --mq-hero-via: #075985;
+  --mq-hero-to: #312e81;
+  --mq-accent: #2dd4bf;
+  --mq-accent-hover: #14b8a6;
+  --mq-accent-soft: rgba(45, 212, 191, 0.22);
+  --mq-accent-text: #99f6e4;
+}
+
+:root[data-palette="miel-soleil"] {
+  --mq-page-bg: #fffdf3;
+  --mq-hero-from: #d97706;
+  --mq-hero-via: #f59e0b;
+  --mq-hero-to: #ea580c;
+  --mq-accent: #d97706;
+  --mq-accent-hover: #b45309;
+  --mq-accent-soft: #fef3c7;
+  --mq-accent-text: #92400e;
+}
+
+.dark:root[data-palette="miel-soleil"] {
+  --mq-page-bg: #18130a;
+  --mq-hero-from: #b45309;
+  --mq-hero-via: #d97706;
+  --mq-hero-to: #c2410c;
+  --mq-accent: #fbbf24;
+  --mq-accent-hover: #f59e0b;
+  --mq-accent-soft: rgba(245, 158, 11, 0.22);
+  --mq-accent-text: #fde68a;
+}
+
 .mq-page-bg {
   background-color: var(--mq-page-bg);
 }
@@ -121,6 +187,46 @@
 .mq-accent-pill {
   background-color: var(--mq-accent-soft);
   color: var(--mq-accent-text);
+}
+
+.mq-accent-text {
+  color: var(--mq-accent-text);
+}
+
+.mq-accent-progress {
+  background-color: var(--mq-accent);
+}
+
+.mq-accent-caret {
+  background-color: var(--mq-accent);
+}
+
+.mq-accent-card-active {
+  border-color: var(--mq-accent);
+  background-color: var(--mq-accent-soft);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--mq-accent) 22%, transparent);
+}
+
+.mq-accent-card-hover:hover:not(:disabled) {
+  border-color: var(--mq-accent);
+}
+
+.mq-accent-key {
+  background-color: var(--mq-accent-soft);
+  color: var(--mq-accent-text);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mq-accent) 30%, transparent);
+}
+
+.mq-accent-key:hover:not(:disabled) {
+  filter: brightness(0.95);
+}
+
+.mq-accent-well {
+  background-color: var(--mq-accent-soft);
+}
+
+.dark .mq-accent-well {
+  background-color: color-mix(in srgb, var(--mq-accent) 16%, #1e293b);
 }
 
 @layer base {
@@ -217,6 +323,55 @@
   }
 }
 
+@keyframes lighthouse-pulse {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes beam-sweep {
+  0%, 100% {
+    opacity: 0.52;
+    transform: rotate(-10deg);
+  }
+  50% {
+    opacity: 0.92;
+    transform: rotate(12deg);
+  }
+}
+
+@keyframes chest-float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes cloud-drift {
+  0%, 100% {
+    transform: translateX(0px);
+  }
+  50% {
+    transform: translateX(26px);
+  }
+}
+
+@keyframes sail-bob {
+  0%, 100% {
+    transform: rotate(-3deg) translateY(0px);
+  }
+  50% {
+    transform: rotate(3deg) translateY(-1.5px);
+  }
+}
+
 .animate-pop-in {
   animation: pop-in 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
@@ -241,10 +396,45 @@
   animation: panda-wiggle 2.2s ease-in-out infinite;
 }
 
+.animate-lighthouse-pulse {
+  animation: lighthouse-pulse 2.4s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.animate-beam-sweep {
+  animation: beam-sweep 3.4s ease-in-out infinite;
+  transform-origin: 0% 50%;
+}
+
+.animate-chest-float {
+  animation: chest-float 2s ease-in-out infinite;
+}
+
+.animate-cloud-drift {
+  animation: cloud-drift 18s ease-in-out infinite;
+}
+
+.animate-cloud-drift-slow {
+  animation: cloud-drift 26s ease-in-out infinite reverse;
+}
+
+.animate-sail-bob {
+  animation: sail-bob 3.2s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-panda-float,
   .animate-panda-hop,
   .animate-panda-wiggle,
+  .animate-lighthouse-pulse,
+  .animate-beam-sweep,
+  .animate-chest-float,
+  .animate-cloud-drift,
+  .animate-cloud-drift-slow,
+  .animate-sail-bob,
   .animate-pop-in,
   .animate-gentle-shake {
     animation: none !important;

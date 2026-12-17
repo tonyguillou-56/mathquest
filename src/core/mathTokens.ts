@@ -249,11 +249,20 @@ export function moveRight(
 
 export function tokensToLatex(tokens: MathToken[]): string {
   return tokens
-    .map((tok) => {
+    .map((tok, idx) => {
       if (tok.type === 'char') {
         if (tok.value === '×') return '\\times ';
         if (tok.value === '÷') return '\\div ';
         if (tok.value === ',') return '{,}';
+        if (tok.value === '²' || tok.value === '³') {
+          const exp = tok.value === '²' ? '2' : '3';
+          const prev = idx > 0 ? tokens[idx - 1] : undefined;
+          const prevIsOperator =
+            !prev ||
+            (prev.type === 'char' &&
+              ['+', '-', '×', '÷', '(', '²', '³'].includes(prev.value));
+          return prevIsOperator ? `{}^${exp}` : `^{${exp}}`;
+        }
         return tok.value;
       }
       const numLatex = tok.num.length > 0 ? tokensToLatex(tok.num) : '\\square';

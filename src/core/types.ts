@@ -13,7 +13,10 @@ export type ColorPaletteId =
   | 'peche-panda'
   | 'lavande-douce'
   | 'foret-bambou'
-  | 'nuit-etoilee';
+  | 'nuit-etoilee'
+  | 'cerisier-sakura'
+  | 'aurore-boreale'
+  | 'miel-soleil';
 
 export type MascotAccessoryId =
   | 'none'
@@ -23,7 +26,26 @@ export type MascotAccessoryId =
   | 'headphones'
   | 'beret'
   | 'wizard-hat'
-  | 'crown';
+  | 'crown'
+  | 'flower'
+  | 'sunglasses'
+  | 'bowtie'
+  | 'singing-mic'
+  | 'beanie'
+  | 'flower-crown'
+  | 'star-cape';
+
+export type MascotSpeciesId =
+  | 'red-panda'
+  | 'kitten'
+  | 'giant-panda'
+  | 'wolf'
+  | 'arctic-fox'
+  | 'owl'
+  | 'raccoon'
+  | 'dragon';
+
+export type BadgeTier = 'bronze' | 'silver' | 'gold';
 
 export type PandaMood = 'idle' | 'happy' | 'excited' | 'encouraging' | 'celebrate';
 
@@ -32,12 +54,74 @@ export type BadgeId =
   | 'streak-3'
   | 'streak-5'
   | 'streak-10'
+  | 'streak-20'
   | 'perfect-session'
+  | 'perfect-5'
+  | 'perfect-15'
   | 'retry-hero'
-  | 'level3-win'
+  | 'retry-5'
   | 'explorer-3'
+  | 'explorer-7'
+  | 'explorer-all'
   | 'master-level'
-  | 'fifty-correct';
+  | 'master-5'
+  | 'master-15'
+  | 'master-chapter'
+  | 'stars-20'
+  | 'stars-60'
+  | 'stars-100'
+  | 'level3-win'
+  | 'level3-25'
+  | 'level3-75'
+  | 'domain-calcul'
+  | 'domain-prop'
+  | 'domain-data'
+  | 'domain-geo'
+  | 'domain-code'
+  | 'fifty-correct'
+  | 'correct-150'
+  | 'correct-350'
+  | 'sessions-10'
+  | 'sessions-30'
+  | 'collector-6'
+  | 'lighthouse-1'
+  | 'lighthouse-all';
+
+export type IslandId =
+  | 'island-1'
+  | 'island-2n'
+  | 'island-2s'
+  | 'island-3n'
+  | 'island-3s'
+  | 'island-6';
+
+export type IslandRoute = 'start' | 'north' | 'south' | 'final';
+
+export interface AdventureState {
+  litLighthouses: IslandId[];
+  openedChests: IslandId[];
+  overrideUnlockedIslands: IslandId[];
+  freeAccessMode: boolean;
+  parentPin?: string;
+  lastVisitedIsland?: IslandId;
+}
+
+export interface ChestOpenedEvent {
+  islandId: IslandId;
+  islandName: string;
+  bamboos: number;
+}
+
+export interface LighthouseOutcome {
+  islandId: IslandId;
+  islandName: string;
+  passed: boolean;
+  newlyLit: boolean;
+  correctCount: number;
+  totalCount: number;
+  bamboosBonus: number;
+  xpBonus: number;
+}
 
 export interface ModuleModeOption {
   id: string;
@@ -259,6 +343,32 @@ export type InputKind =
   | 'number-line'
   | 'cartesian-grid';
 
+export interface MemoVisualDiagram {
+  kind: 'geometry-svg';
+  width: number;
+  height: number;
+  ariaLabel: string;
+  primitives: GeometryPrimitive[];
+}
+
+export interface MemoCard {
+  title: string;
+  badge?: string;
+  explanation: string;
+  formulaLatex?: string;
+  exampleLatex?: string;
+  exampleText?: string;
+  tip?: string;
+  diagram?: MemoVisualDiagram;
+}
+
+export interface ModuleMemo {
+  moduleId: string;
+  title: string;
+  subtitle: string;
+  cards: MemoCard[];
+}
+
 export interface Exercise {
   id: string;
   moduleId: string;
@@ -271,6 +381,7 @@ export interface Exercise {
     content: DisplayContent;
     visual?: ExerciseVisual;
   };
+  hints?: string[];
   inputKind: InputKind;
   inputConfig?: {
     allowFraction?: boolean;
@@ -278,6 +389,8 @@ export interface Exercise {
     allowParens?: boolean;
     allowDecimal?: boolean;
     allowNegative?: boolean;
+    allowVariables?: boolean | string[];
+    allowPowers?: boolean;
     placeholder?: string;
     bricks?: WordBrick[];
     bricksPlaceholder?: string;
@@ -342,6 +455,8 @@ export interface SessionAttempt {
   exercise: Exercise;
   result: ValidationResult;
   timestamp: string;
+  hintUsed?: boolean;
+  hintLevel?: number;
 }
 
 export interface SessionSummary {
@@ -370,6 +485,9 @@ export interface ProgressionState {
   unlockedAccessories: MascotAccessoryId[];
   equippedAccessory: MascotAccessoryId;
   unlockedPalettes: ColorPaletteId[];
+  unlockedSpecies: MascotSpeciesId[];
+  equippedSpecies: MascotSpeciesId;
+  mascotNames: Partial<Record<MascotSpeciesId, string>>;
   unlockedBadges: Record<string, string>;
   sessionsCompleted: number;
   perfectSessions: number;
@@ -378,12 +496,55 @@ export interface ProgressionState {
   modulesTried: string[];
 }
 
+export interface DailyQuestState {
+  completedDates: string[];
+  lastCompletedDate?: string;
+  totalCompleted: number;
+}
+
+export interface DailyQuestOutcome {
+  dateKey: string;
+  questionCount: 5 | 10;
+  correctCount: number;
+  newlyCompletedToday: boolean;
+  bamboosBonus: number;
+  xpBonus: number;
+  totalDaysCompleted: number;
+  daysLast7: number;
+}
+
 export interface SessionRewardReport {
   xpEarned: number;
   bamboosEarned: number;
   previousLevel: number;
   newLevel: number;
   newBadges: BadgeId[];
+  starsGained?: StarGainEvent[];
+  newSpecies?: MascotSpeciesId[];
+  chestsOpened?: ChestOpenedEvent[];
+  lighthouseOutcome?: LighthouseOutcome;
+  dailyQuestOutcome?: DailyQuestOutcome;
+}
+
+export type StarCount = 0 | 1 | 2 | 3;
+
+export interface LevelMasteryRecord {
+  recentWindow: boolean[];
+  totalAnswered: number;
+  totalCorrect: number;
+  mixedAnswered: number;
+  starsEarned: StarCount;
+  skillsMastered: string[];
+  modesPracticed: string[];
+}
+
+export interface StarGainEvent {
+  moduleId: string;
+  difficulty: Difficulty;
+  previousStars: StarCount;
+  newStars: StarCount;
+  xpBonus: number;
+  bambooBonus: number;
 }
 
 export interface SessionMistakeRecord {
@@ -412,6 +573,7 @@ export interface AppState {
   profile: {
     name: string;
     mascotName: string;
+    featuredBadgeId?: BadgeId | null;
   };
   settings: {
     theme: 'light' | 'dark';
@@ -424,9 +586,11 @@ export interface AppState {
     bestStreak: number;
     totalAnswered: number;
     totalCorrect: number;
-    moduleMastery: Record<string, Record<Difficulty, boolean[]>>;
+    moduleMastery: Record<string, Record<Difficulty, LevelMasteryRecord>>;
   };
   progression: ProgressionState;
+  adventure: AdventureState;
+  dailyQuest?: DailyQuestState;
   sessionHistory?: SessionHistoryEntry[];
 }
 
@@ -440,11 +604,55 @@ export interface RemoteUserSummary {
   id: string;
   name: string;
   mascotName: string;
-  xp: number;
+  xp?: number;
   equippedAccessory: MascotAccessoryId;
+  equippedSpecies?: MascotSpeciesId;
+  featuredBadgeId?: BadgeId | null;
   colorPalette: ColorPaletteId;
-  sessionsCompleted: number;
+  sessionsCompleted?: number;
   updatedAt: string;
+  hasPin?: boolean;
+  mustChangePin?: boolean;
+  allowRenameOnFirstLogin?: boolean;
+}
+
+export interface AuthSession {
+  userId: string;
+  sessionToken: string;
+  expiresAt: number;
+  rememberMe: boolean;
+}
+
+export type PinValidationError =
+  | 'length'
+  | 'non-digits'
+  | 'all-same'
+  | 'sequence'
+  | 'repeated-pattern'
+  | 'same-as-temporary'
+  | 'same-as-current';
+
+export interface PinValidationResult {
+  valid: boolean;
+  error?: PinValidationError;
+  message?: string;
+}
+
+export interface AdminUserSummary {
+  id: string;
+  name: string;
+  mascotName: string;
+  equippedSpecies: MascotSpeciesId;
+  equippedAccessory: MascotAccessoryId;
+  featuredBadgeId?: BadgeId | null;
+  hasPin: boolean;
+  mustChangePin: boolean;
+  allowRenameOnFirstLogin: boolean;
+  updatedAt: string;
+  adventure: {
+    freeAccessMode: boolean;
+    overrideUnlockedIslands: IslandId[];
+  };
 }
 
 export interface DriveSyncConfig {

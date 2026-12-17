@@ -71,6 +71,14 @@ export function createUserProfile(
       profile: {
         name: cleanName,
         mascotName: cleanMascot,
+        featuredBadgeId: null,
+      },
+      progression: {
+        ...baseState.progression,
+        mascotNames: {
+          ...baseState.progression.mascotNames,
+          'red-panda': cleanMascot,
+        },
       },
       sessionHistory: [],
     },
@@ -144,6 +152,18 @@ export function saveUsersVault(vault: UsersVault): void {
   } catch {
     // Ignore quota / private browsing errors
   }
+}
+
+export function removeUserFromVault(vault: UsersVault, userId: string): UsersVault {
+  if (!vault.users[userId]) {
+    return vault.activeUserId === userId ? { ...vault, activeUserId: null } : vault;
+  }
+  const nextUsers = { ...vault.users };
+  delete nextUsers[userId];
+  return {
+    activeUserId: vault.activeUserId === userId ? null : vault.activeUserId,
+    users: nextUsers,
+  };
 }
 
 export function loadDriveConfig(): DriveSyncConfig {

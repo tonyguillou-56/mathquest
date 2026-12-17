@@ -29,10 +29,22 @@ describe('userMarkdown', () => {
     state.progression.xp = 240;
     state.progression.bamboos = 42;
     state.progression.sessionsCompleted = 2;
+    state.progression.unlockedSpecies = ['red-panda', 'kitten'];
+    state.progression.equippedSpecies = 'kitten';
+    state.progression.mascotNames = { 'red-panda': 'Mochi', kitten: 'Plume' };
     state.progression.unlockedBadges['first-step'] = '2026-12-16T10:00:00.000Z';
+    state.dailyQuest = {
+      completedDates: ['2026-12-16'],
+      lastCompletedDate: '2026-12-16',
+      totalCompleted: 1,
+    };
 
-    state = recordAttempt(state, 'vocab-operations', 1, true);
-    state = recordAttempt(state, 'vocab-operations', 1, true);
+    for (let i = 0; i < 15; i += 1) {
+      state = recordAttempt(state, 'vocab-operations', 1, true, {
+        mode: 'mixed',
+        skillTag: i % 2 === 0 ? 'somme' : 'produit',
+      });
+    }
 
     const summaryWithMistake: SessionSummary = {
       moduleId: 'priorites-operatoires',
@@ -108,11 +120,31 @@ describe('userMarkdown', () => {
     expect(md).toContain('type: profil-maths');
     expect(md).toContain('eleve: "Jodie"');
     expect(md).toContain('xp: 240');
+    expect(md).toContain('compagnon_actif: "kitten"');
+    expect(md).toContain('compagnon_nom: "Plume"');
+    expect(md).toContain('compagnons_debloques: 2');
+    expect(md).toContain('etoiles_total: 2');
+    expect(md).toContain('etoiles_max: 126');
+    expect(md).toContain('iles_debloquees: 1');
+    expect(md).toContain('quetes_quotidiennes: 1');
+    expect(md).toContain('phares_allumes: 0');
+    expect(md).toContain('coffres_ouverts: 0');
+    expect(md).toContain('quete_statut: "En cours"');
+    expect(md).toContain('**Étoiles :** 2 / 126 ⭐');
+    expect(md).toContain('**Aventure :** 1 / 6 îles débloquées • 0 / 6 phares allumés • 0 / 6 coffres ouverts');
+    expect(md).toContain('**Quête des 6 Phares :** 0 / 6 phares allumés');
+    expect(md).toContain('## Avancement dans l’Archipel');
+    expect(md).toContain('| 1 — Atoll des Bambous (Bases du calcul) | Départ | Débloquée | 2/27 ⭐ | Éteint | Fermé (2/21 ⭐) |');
+    expect(md).toContain('## Compagnons débloqués');
+    expect(md).toContain('**Plume** — Chaton curieux *(actif)*');
+    expect(md).toContain('**Mochi** — Panda roux');
     expect(md).toContain('## Maîtrise par chapitre (5ème)');
+    expect(md).toContain('⭐⭐☆ (100 % • 15 q.)');
+    expect(md).toContain('2/9 ⭐');
     for (const mod of ACTIVE_MODULES) {
       expect(md).toContain(`| ${mod.title} |`);
     }
-    expect(md).toContain('Premier pas');
+    expect(md).toContain('Premier pas** *(Bronze)*');
     expect(md).toContain('> [!success] Sans faute !');
     expect(md).toContain('> [!failure] Erreur 1 — Parenthèses');
     expect(md).toContain('$(2 + 3) \\times 4$');

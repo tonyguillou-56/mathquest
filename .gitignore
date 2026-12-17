@@ -3,6 +3,23 @@ dist/
 .obsidian/
 .vite/
 *.local
+.env
+.env.*
+!.env.example
 coverage/
 *.tsbuildinfo
 desktop.ini
+
+# Données élèves synchronisées Google Drive / Obsidian (ne jamais commiter)
+_sync/
+/*.md
+!AGENTS.md
+!README.md
+
+# Builds natifs Android / Capacitor & clés de signature
+android/.gradle/
+android/app/build/
+android/build/
+android/local.properties
+*.keystore
+*.jks

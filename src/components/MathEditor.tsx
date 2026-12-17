@@ -24,6 +24,8 @@ interface MathEditorProps {
   allowParens?: boolean;
   allowDecimal?: boolean;
   allowNegative?: boolean;
+  allowVariables?: boolean | string[];
+  allowPowers?: boolean;
   placeholder?: string;
   disabled?: boolean;
 }
@@ -37,7 +39,7 @@ function Caret() {
   return (
     <span
       aria-hidden="true"
-      className="animate-cursor-blink mx-0.5 inline-block h-6 w-0.5 rounded-full bg-indigo-600 align-middle dark:bg-indigo-400"
+      className="animate-cursor-blink mq-accent-caret mx-0.5 inline-block h-6 w-0.5 rounded-full align-middle"
     />
   );
 }
@@ -70,7 +72,7 @@ function TokenSequence({
         }}
         className={`inline-flex min-h-8 min-w-8 items-center justify-center rounded-md px-1.5 transition ${
           isActiveList
-            ? 'bg-indigo-100/80 ring-2 ring-indigo-500 dark:bg-indigo-950/70 dark:ring-indigo-400'
+            ? 'bg-[var(--mq-accent-soft)] ring-2 ring-[var(--mq-accent)]'
             : 'bg-slate-200/70 hover:bg-slate-200 dark:bg-slate-700/70 dark:hover:bg-slate-700'
         }`}
       >
@@ -91,6 +93,8 @@ function TokenSequence({
         const showCaretBefore = isActiveList && cursor.index === idx;
         if (tok.type === 'char') {
           const isOp = tok.value === '+' || tok.value === '-' || tok.value === '×' || tok.value === '÷';
+          const isVar = tok.value === 'x' || tok.value === 'n';
+          const isPow = tok.value === '²' || tok.value === '³';
           return (
             <span key={`c-${idx}`} className="inline-flex items-center">
               {showCaretBefore && <Caret />}
@@ -101,10 +105,14 @@ function TokenSequence({
                   e.stopPropagation();
                   onSelectCursor({ path, index: idx + 1 });
                 }}
-                className={`rounded px-0.5 font-mono text-xl font-semibold transition sm:text-2xl ${
+                className={`rounded px-0.5 text-xl font-semibold transition sm:text-2xl ${
                   isOp
-                    ? 'mx-1 text-indigo-600 dark:text-indigo-400'
-                    : 'text-slate-900 dark:text-slate-100'
+                    ? 'mx-1 font-mono text-[var(--mq-accent)]'
+                    : isVar
+                      ? 'mx-0.5 font-serif italic text-[var(--mq-accent)]'
+                      : isPow
+                        ? 'font-mono text-[var(--mq-accent)]'
+                        : 'font-mono text-slate-900 dark:text-slate-100'
                 }`}
               >
                 {tok.value}
@@ -179,9 +187,18 @@ export function MathEditor({
   allowParens = true,
   allowDecimal = true,
   allowNegative = false,
+  allowVariables = false,
+  allowPowers = false,
   placeholder = 'Utilise le clavier ci-dessous pour écrire le calcul',
   disabled = false,
 }: MathEditorProps) {
+  const variableKeys: string[] =
+    allowVariables === true
+      ? ['x', 'n']
+      : Array.isArray(allowVariables)
+        ? allowVariables
+        : [];
+  const hasAlgebraRow = variableKeys.length > 0 || allowPowers;
   const handleChar = (ch: string) => {
     if (disabled) return;
     onTapSound?.();
@@ -259,9 +276,18 @@ export function MathEditor({
       } else if (e.key === '-' && !allowOperators && allowNegative) {
         e.preventDefault();
         handleToggleSign();
+      } else if ((e.key === 'x' || e.key === 'X') && variableKeys.includes('x')) {
+        e.preventDefault();
+        handleChar('x');
+      } else if ((e.key === 'n' || e.key === 'N') && variableKeys.includes('n')) {
+        e.preventDefault();
+        handleChar('n');
       } else if ((e.key === '*' || e.key === 'x' || e.key === 'X') && allowOperators) {
         e.preventDefault();
         handleChar('×');
+      } else if ((e.key === '²' || e.key === '³') && allowPowers) {
+        e.preventDefault();
+        handleChar(e.key);
       } else if (e.key === '/' && allowFraction && !allowOperators) {
         e.preventDefault();
         handleFraction();
@@ -311,7 +337,7 @@ export function MathEditor({
             onChange(tokens, { path: [], index: tokens.length });
           }
         }}
-        className="min-h-20 cursor-text rounded-2xl border-2 border-indigo-200 bg-white px-4 py-3 shadow-inner transition focus-within:border-indigo-500 dark:border-slate-700 dark:bg-slate-900"
+        className="min-h-20 cursor-text rounded-2xl border-2 border-[var(--mq-accent-soft)] bg-white px-4 py-3 shadow-inner transition focus-within:border-[var(--mq-accent)] dark:border-slate-700 dark:bg-slate-900"
       >
         <div className="flex min-h-12 flex-wrap items-center justify-center gap-1">
           {empty ? (
@@ -378,7 +404,7 @@ export function MathEditor({
                   disabled={disabled}
                   onClick={handleToggleSign}
                   title="Signe négatif (− / +)"
-                  className="h-12 rounded-xl bg-indigo-50 text-lg font-extrabold text-indigo-700 shadow-sm ring-1 ring-indigo-200 active:scale-95 disabled:opacity-50 dark:bg-indigo-950/70 dark:text-indigo-300 dark:ring-indigo-800"
+                  className="mq-accent-key h-12 rounded-xl text-lg font-extrabold shadow-sm active:scale-95 disabled:opacity-50"
                 >
                   +/−
                 </button>
@@ -389,7 +415,7 @@ export function MathEditor({
                   disabled={disabled}
                   onClick={handleFraction}
                   title="Insérer une fraction"
-                  className="flex h-12 flex-col items-center justify-center rounded-xl bg-indigo-50 text-indigo-700 shadow-sm ring-1 ring-indigo-200 active:scale-95 disabled:opacity-50 dark:bg-indigo-950/70 dark:text-indigo-300 dark:ring-indigo-800"
+                  className="mq-accent-key flex h-12 flex-col items-center justify-center rounded-xl shadow-sm active:scale-95 disabled:opacity-50"
                 >
                   <span className="text-[11px] leading-none font-bold">□</span>
                   <span className="my-0.5 h-0.5 w-5 rounded-full bg-current" />
@@ -428,6 +454,49 @@ export function MathEditor({
             </div>
           );
         })()}
+
+        {/* Pavé algébrique (variables x, n et puissances ², ³) */}
+        {hasAlgebraRow && (
+          <div className="mb-2 flex gap-1.5 sm:gap-2">
+            {variableKeys.map((v) => (
+              <button
+                key={v}
+                type="button"
+                disabled={disabled}
+                onClick={() => handleChar(v)}
+                aria-label={`Variable ${v}`}
+                title={`Insérer la variable ${v}`}
+                className="mq-accent-key flex h-12 flex-1 items-center justify-center rounded-xl font-serif text-xl font-bold italic shadow-sm transition active:scale-95 disabled:opacity-50"
+              >
+                {v}
+              </button>
+            ))}
+            {allowPowers && (
+              <>
+                <button
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => handleChar('²')}
+                  aria-label="Au carré"
+                  title="Au carré (²)"
+                  className="flex h-12 flex-1 items-center justify-center rounded-xl bg-white font-mono text-lg font-extrabold text-[var(--mq-accent)] shadow-sm ring-1 ring-slate-200 transition hover:bg-slate-50 active:scale-95 disabled:opacity-50 dark:bg-slate-800 dark:ring-slate-700 dark:hover:bg-slate-700"
+                >
+                  □²
+                </button>
+                <button
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => handleChar('³')}
+                  aria-label="Au cube"
+                  title="Au cube (³)"
+                  className="flex h-12 flex-1 items-center justify-center rounded-xl bg-white font-mono text-lg font-extrabold text-[var(--mq-accent)] shadow-sm ring-1 ring-slate-200 transition hover:bg-slate-50 active:scale-95 disabled:opacity-50 dark:bg-slate-800 dark:ring-slate-700 dark:hover:bg-slate-700"
+                >
+                  □³
+                </button>
+              </>
+            )}
+          </div>
+        )}
 
         {/* Pavé principal : chiffres (+ opérateurs si activés) */}
         <div className={`grid gap-1.5 sm:gap-2 ${allowOperators ? 'grid-cols-4' : 'grid-cols-3'}`}>
@@ -484,7 +553,7 @@ export function MathEditor({
                   disabled={disabled}
                   title={op.title}
                   onClick={() => handleChar(op.value)}
-                  className="h-13 rounded-xl bg-indigo-100 text-2xl font-bold text-indigo-800 shadow-sm ring-1 ring-indigo-200 transition hover:bg-indigo-200/80 active:scale-95 disabled:opacity-50 dark:bg-indigo-950/80 dark:text-indigo-200 dark:ring-indigo-800"
+                  className="mq-accent-key h-13 rounded-xl text-2xl font-bold shadow-sm transition active:scale-95 disabled:opacity-50"
                 >
                   {op.label}
                 </button>
@@ -498,7 +567,7 @@ export function MathEditor({
           type="button"
           disabled={disabled || empty}
           onClick={onSubmit}
-          className="mt-2.5 flex h-13 w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 text-base font-bold text-white shadow-md shadow-indigo-600/20 transition hover:bg-indigo-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 disabled:shadow-none dark:disabled:bg-slate-800 dark:disabled:text-slate-500"
+          className="mq-accent-btn mt-2.5 flex h-13 w-full items-center justify-center gap-2 rounded-xl text-base font-bold shadow-md transition active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 disabled:shadow-none dark:disabled:bg-slate-800 dark:disabled:text-slate-500"
         >
           <Check className="h-5 w-5" />
           <span>Valider</span>

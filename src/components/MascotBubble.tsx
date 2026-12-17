@@ -1,9 +1,14 @@
-import type { MascotAccessoryId, PandaMood } from '../core/types';
-import { RedPandaMascot } from './RedPandaMascot';
+import type {
+  MascotAccessoryId,
+  MascotSpeciesId,
+  PandaMood,
+} from '../core/types';
+import { MascotAvatar } from './MascotAvatar';
 
 interface MascotBubbleProps {
   mascotName: string;
   message: string;
+  species?: MascotSpeciesId;
   mood?: PandaMood;
   accessory?: MascotAccessoryId;
   size?: 'sm' | 'md' | 'lg';
@@ -13,6 +18,7 @@ interface MascotBubbleProps {
 export function MascotBubble({
   mascotName,
   message,
+  species = 'red-panda',
   mood = 'idle',
   accessory = 'none',
   size = 'md',
@@ -24,7 +30,7 @@ export function MascotBubble({
         compact ? 'px-3 py-2' : 'px-4 py-3'
       }`}
     >
-      <RedPandaMascot mood={mood} accessory={accessory} size={size} />
+      <MascotAvatar species={species} mood={mood} accessory={accessory} size={size} />
       <div className="min-w-0 flex-1">
         <div className="text-[11px] font-extrabold uppercase tracking-wider text-orange-600 dark:text-orange-400">
           {mascotName}

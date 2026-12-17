@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { Suspense, lazy, useMemo, useState } from 'react';
 import {
   Award,
   Check,
@@ -7,7 +7,9 @@ import {
   Clock,
   Cloud,
   CloudOff,
+  Compass,
   Copy,
+  Crown,
   Download,
   Flame,
   Home,
@@ -18,7 +20,14 @@ import {
   Trophy,
 } from 'lucide-react';
 import { ContentDisplay } from '../components/MathDisplay';
-import { RedPandaMascot } from '../components/RedPandaMascot';
+import { MascotAvatar } from '../components/MascotAvatar';
+import { MascotBubble } from '../components/MascotBubble';
+import { StarRating } from '../components/StarRating';
+import {
+  getIslandById,
+  getMascotMilestoneMessage,
+  type MainQuestProgress,
+} from '../core/adventure';
 import {
   buildObsidianFilename,
   buildObsidianMarkdown,
@@ -28,27 +37,47 @@ import {
   formatDuration,
   shareObsidianReport,
 } from '../core/obsidianExport';
-import { BADGE_CATALOG } from '../core/progression';
+import {
+  BADGE_CATALOG,
+  BADGE_TIER_BAMBOOS,
+  BADGE_TIER_LABELS,
+  SPECIES_CATALOG,
+} from '../core/progression';
 import type {
+  AppState,
   Exercise,
+  IslandId,
   MascotAccessoryId,
+  MascotSpeciesId,
   SessionRewardReport,
   SessionSummary,
   SyncStatus,
 } from '../core/types';
+
+const QuestDiplomaModal = lazy(() =>
+  import('../components/QuestDiplomaModal').then((m) => ({ default: m.QuestDiplomaModal })),
+);
 
 interface SummaryScreenProps {
   summary: SessionSummary;
   studentName: string;
   mascotName: string;
   equippedAccessory: MascotAccessoryId;
+  equippedSpecies?: MascotSpeciesId;
   rewardReport?: SessionRewardReport;
+  appState?: AppState;
+  questProgress?: MainQuestProgress;
+  newlyUnlockedIslandIds?: IslandId[];
+  isLighthouse?: boolean;
+  isDailyQuest?: boolean;
   driveSyncNotice?: {
     status: SyncStatus;
     mdFileName?: string;
     message?: string;
   };
   onRetryMistakes: (exercises: Exercise[]) => void;
+  onRetryLighthouse?: () => void;
+  onRetryDailyQuest?: () => void;
   onOpenRewards: () => void;
   onNewSession: () => void;
   onGoHome: () => void;
@@ -59,9 +88,17 @@ export function SummaryScreen({
   studentName,
   mascotName,
   equippedAccessory,
+  equippedSpecies = 'red-panda',
   rewardReport,
+  appState,
+  questProgress,
+  newlyUnlockedIslandIds = [],
+  isLighthouse = false,
+  isDailyQuest = false,
   driveSyncNotice,
   onRetryMistakes,
+  onRetryLighthouse,
+  onRetryDailyQuest,
   onOpenRewards,
   onNewSession,
   onGoHome,
@@ -69,6 +106,20 @@ export function SummaryScreen({
   const [copied, setCopied] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
   const [shareNote, setShareNote] = useState<string | null>(null);
+  const [diplomaOpen, setDiplomaOpen] = useState(false);
+
+  const newlyUnlockedIslands = newlyUnlockedIslandIds.map((id) => getIslandById(id));
+  const milestoneMessage = questProgress
+    ? getMascotMilestoneMessage({
+        litCount: questProgress.litCount,
+        openedChestsCount: questProgress.openedChestsCount,
+        newlyLitIslandName: rewardReport?.lighthouseOutcome?.newlyLit
+          ? rewardReport.lighthouseOutcome.islandName
+          : undefined,
+        newlyUnlockedIslandNames: newlyUnlockedIslands.map((isl) => isl.name),
+        newlyOpenedChestNames: rewardReport?.chestsOpened?.map((c) => c.islandName),
+      })
+    : null;
 
   const total = summary.attempts.length;
   const correctCount = summary.attempts.filter((a) => a.result.isCorrect).length;
@@ -106,7 +157,8 @@ export function SummaryScreen({
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-4">
             <div className="flex h-22 w-22 shrink-0 items-center justify-center rounded-3xl bg-white/20 p-1 shadow-inner backdrop-blur-xs">
-              <RedPandaMascot
+              <MascotAvatar
+                species={equippedSpecies}
                 mood={rate >= 50 ? 'celebrate' : 'encouraging'}
                 accessory={equippedAccessory}
                 size="lg"
@@ -165,6 +217,60 @@ export function SummaryScreen({
         </div>
       </section>
 
+      {/* Message d'étape narratif & grande victoire */}
+      {milestoneMessage && (
+        <MascotBubble
+          mascotName={mascotName}
+          species={equippedSpecies}
+          accessory={equippedAccessory}
+          mood="excited"
+          message={milestoneMessage}
+          size="md"
+        />
+      )}
+
+      {questProgress?.isMainVictory &&
+        appState &&
+        (rewardReport?.lighthouseOutcome?.newlyLit ||
+          (rewardReport?.chestsOpened &&
+            rewardReport.chestsOpened.length > 0 &&
+            questProgress.isLegendVictory)) && (
+          <section
+            className={`flex flex-wrap items-center justify-between gap-4 rounded-3xl border p-5 shadow-md ${
+              questProgress.isLegendVictory
+                ? 'border-amber-300 bg-gradient-to-r from-amber-100 via-yellow-50 to-white dark:border-amber-700 dark:from-amber-950/60 dark:via-slate-900 dark:to-slate-900'
+                : 'border-indigo-300 bg-gradient-to-r from-indigo-100 via-violet-50 to-white dark:border-indigo-800 dark:from-indigo-950/60 dark:via-slate-900 dark:to-slate-900'
+            }`}
+          >
+            <div className="space-y-1">
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-3 py-1 text-xs font-extrabold text-white dark:bg-white dark:text-slate-900">
+                {questProgress.isLegendVictory ? (
+                  <Crown className="h-3.5 w-3.5 text-amber-400 dark:text-amber-600" />
+                ) : (
+                  <Trophy className="h-3.5 w-3.5 text-amber-300 dark:text-indigo-600" />
+                )}
+                <span>{questProgress.victoryTitle}</span>
+              </div>
+              <h2 className="text-lg font-extrabold text-slate-900 dark:text-white">
+                {questProgress.isLegendVictory
+                  ? 'Fin Légende atteinte : l’Archipel est à 100 % !'
+                  : 'Victoire ! Les 6 phares de l’Archipel sont rallumés !'}
+              </h2>
+              <p className="text-xs text-slate-600 dark:text-slate-300">
+                {questProgress.mascotStoryLine}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setDiplomaOpen(true)}
+              className="mq-accent-btn flex h-11 shrink-0 items-center gap-2 rounded-2xl px-4 text-xs font-extrabold shadow-sm"
+            >
+              <Trophy className="h-4 w-4" />
+              <span>Ouvrir mon diplôme</span>
+            </button>
+          </section>
+        )}
+
       {/* Récompenses gagnées pendant la session */}
       {rewardReport && (
         <section className="space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50/80 p-4 dark:border-emerald-900 dark:bg-emerald-950/30">
@@ -198,6 +304,156 @@ export function SummaryScreen({
             </button>
           </div>
 
+          {rewardReport.dailyQuestOutcome && (
+            <div className="space-y-1.5 rounded-xl border border-amber-300 bg-amber-50 p-3.5 dark:border-amber-800 dark:bg-amber-950/40">
+              <div className="text-sm font-extrabold text-slate-900 dark:text-white">
+                {rewardReport.dailyQuestOutcome.newlyCompletedToday
+                  ? `✨ Quête du jour validée (+${rewardReport.dailyQuestOutcome.bamboosBonus} 🎋 et +${rewardReport.dailyQuestOutcome.xpBonus} XP) !`
+                  : `✨ Quête d’entraînement terminée (${rewardReport.dailyQuestOutcome.correctCount}/${rewardReport.dailyQuestOutcome.questionCount})`}
+              </div>
+              <p className="text-xs text-slate-700 dark:text-slate-300">
+                {rewardReport.dailyQuestOutcome.newlyCompletedToday
+                  ? `Super régularité ! ${rewardReport.dailyQuestOutcome.daysLast7}/7 j. cette semaine (${rewardReport.dailyQuestOutcome.totalDaysCompleted} quête${rewardReport.dailyQuestOutcome.totalDaysCompleted > 1 ? 's' : ''} au total).`
+                  : `Le bonus quotidien était déjà validé aujourd’hui — ${rewardReport.dailyQuestOutcome.daysLast7}/7 j. cette semaine !`}
+              </p>
+            </div>
+          )}
+
+          {rewardReport.lighthouseOutcome && (
+            <div
+              className={`space-y-1.5 rounded-xl border p-3.5 ${
+                rewardReport.lighthouseOutcome.passed
+                  ? 'border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/40'
+                  : 'border-sky-200 bg-sky-50/90 dark:border-sky-800 dark:bg-sky-950/30'
+              }`}
+            >
+              <div className="text-sm font-extrabold text-slate-900 dark:text-white">
+                {rewardReport.lighthouseOutcome.newlyLit
+                  ? `🔦 Phare allumé sur ${rewardReport.lighthouseOutcome.islandName} !`
+                  : rewardReport.lighthouseOutcome.passed
+                    ? `🔦 Défi du Phare réussi (${rewardReport.lighthouseOutcome.correctCount}/${rewardReport.lighthouseOutcome.totalCount}) !`
+                    : `🏮 Phare non allumé (${rewardReport.lighthouseOutcome.correctCount}/${rewardReport.lighthouseOutcome.totalCount} — objectif 8/10)`}
+              </div>
+              <p className="text-xs text-slate-700 dark:text-slate-300">
+                {rewardReport.lighthouseOutcome.newlyLit
+                  ? `Bravo ! Tu remportes +${rewardReport.lighthouseOutcome.bamboosBonus} 🎋 et +${rewardReport.lighthouseOutcome.xpBonus} XP pour avoir allumé ce phare.`
+                  : rewardReport.lighthouseOutcome.passed
+                    ? 'Ce phare brille déjà sur la carte de l’Archipel !'
+                    : 'Encore un petit effort : tu peux retenter le Défi du Phare dès maintenant.'}
+              </p>
+            </div>
+          )}
+
+          {rewardReport.chestsOpened && rewardReport.chestsOpened.length > 0 && (
+            <div className="space-y-2 rounded-xl border border-emerald-300 bg-white/90 p-3 dark:border-emerald-800 dark:bg-slate-900/70">
+              <div className="text-xs font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                🧰 Coffre{rewardReport.chestsOpened.length > 1 ? 's' : ''} au trésor ouvert
+                {rewardReport.chestsOpened.length > 1 ? 's' : ''} (75 % des ⭐) !
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {rewardReport.chestsOpened.map((chest) => (
+                  <span
+                    key={chest.islandId}
+                    className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200"
+                  >
+                    ✨ {chest.islandName} : +{chest.bamboos} 🎋
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {newlyUnlockedIslands.length > 0 && (
+            <div className="space-y-2 rounded-xl border border-sky-300 bg-sky-50/90 p-3 dark:border-sky-800 dark:bg-sky-950/40">
+              <div className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-sky-800 dark:text-sky-300">
+                <Compass className="h-3.5 w-3.5" />
+                <span>
+                  Nouvelle{newlyUnlockedIslands.length > 1 ? 's' : ''} île
+                  {newlyUnlockedIslands.length > 1 ? 's' : ''} débloquée
+                  {newlyUnlockedIslands.length > 1 ? 's' : ''} !
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {newlyUnlockedIslands.map((isl) => (
+                  <span
+                    key={isl.id}
+                    className="rounded-xl border border-sky-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-900 dark:border-sky-900 dark:bg-slate-900 dark:text-white"
+                  >
+                    🏝️ {isl.code} — {isl.name} ({isl.mathSubtitle})
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {rewardReport.starsGained && rewardReport.starsGained.length > 0 && (
+            <div className="space-y-2 rounded-xl border border-amber-300 bg-amber-50/90 p-3 dark:border-amber-800 dark:bg-amber-950/40">
+              <div className="text-xs font-extrabold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+                Nouvelle{rewardReport.starsGained.length > 1 ? 's' : ''} étoile
+                {rewardReport.starsGained.length > 1 ? 's' : ''} décrochée
+                {rewardReport.starsGained.length > 1 ? 's' : ''} !
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {rewardReport.starsGained.map((gain, idx) => {
+                  const tierLabel =
+                    gain.newStars === 3
+                      ? 'Maîtrise experte'
+                      : gain.newStars === 2
+                        ? 'Niveau validé'
+                        : 'Découverte';
+                  return (
+                    <div
+                      key={`${gain.moduleId}-${gain.difficulty}-${gain.newStars}-${idx}`}
+                      className="flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-white px-3 py-2 dark:border-amber-900 dark:bg-slate-900"
+                    >
+                      <div className="flex items-center gap-2">
+                        <StarRating stars={gain.newStars} size="sm" />
+                        <div>
+                          <div className="text-xs font-extrabold text-slate-900 dark:text-white">
+                            Niveau {gain.difficulty} • {tierLabel}
+                          </div>
+                          <div className="text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                            +{gain.bambooBonus} 🎋 • +{gain.xpBonus} XP
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {rewardReport.newSpecies && rewardReport.newSpecies.length > 0 && (
+            <div className="space-y-2 rounded-xl border border-purple-300 bg-purple-50/90 p-3 dark:border-purple-800 dark:bg-purple-950/40">
+              <div className="text-xs font-extrabold uppercase tracking-wider text-purple-800 dark:text-purple-300">
+                Nouveau compagnon débloqué !
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {rewardReport.newSpecies.map((spId) => {
+                  const sp = SPECIES_CATALOG.find((s) => s.id === spId);
+                  if (!sp) return null;
+                  return (
+                    <div
+                      key={spId}
+                      className="flex items-center gap-3 rounded-xl border border-purple-200 bg-white px-3 py-2 dark:border-purple-900 dark:bg-slate-900"
+                    >
+                      <MascotAvatar species={spId} mood="celebrate" size="sm" />
+                      <div>
+                        <div className="text-xs font-extrabold text-slate-900 dark:text-white">
+                          {sp.label} ({sp.defaultName})
+                        </div>
+                        <div className="text-[11px] text-purple-700 dark:text-purple-300">
+                          Tu peux l’équiper et le renommer dans Compagnons !
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {rewardReport.newBadges.length > 0 && (
             <div className="grid gap-2 sm:grid-cols-2">
               {rewardReport.newBadges.map((bId) => {
@@ -211,7 +467,7 @@ export function SummaryScreen({
                     <span className="text-xl">{badge.emoji}</span>
                     <div>
                       <div className="text-xs font-extrabold text-slate-900 dark:text-white">
-                        Nouveau badge : {badge.title}
+                        Nouveau badge ({BADGE_TIER_LABELS[badge.tier]}) : {badge.title} (+{BADGE_TIER_BAMBOOS[badge.tier]} 🎋)
                       </div>
                       <div className="text-[11px] text-slate-500 dark:text-slate-400">
                         {badge.description}
@@ -226,7 +482,7 @@ export function SummaryScreen({
       )}
 
       {/* Retenter mes erreurs */}
-      {mistakes.length > 0 && (
+      {mistakes.length > 0 && !isLighthouse && (
         <section className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50/70 p-4 dark:border-amber-900 dark:bg-amber-950/30">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
@@ -370,11 +626,23 @@ export function SummaryScreen({
       <div className="grid gap-3 sm:grid-cols-2">
         <button
           type="button"
-          onClick={onNewSession}
+          onClick={
+            isLighthouse && onRetryLighthouse
+              ? onRetryLighthouse
+              : isDailyQuest && onRetryDailyQuest
+                ? onRetryDailyQuest
+                : onNewSession
+          }
           className="flex h-13 items-center justify-center gap-2 rounded-2xl bg-indigo-600 font-bold text-white shadow-md hover:bg-indigo-700"
         >
           <RotateCcw className="h-4.5 w-4.5" />
-          <span>Nouvelle série sur ce chapitre</span>
+          <span>
+            {isLighthouse
+              ? 'Retenter le Défi du Phare'
+              : isDailyQuest
+                ? 'Nouvelle révision adaptative'
+                : 'Nouvelle série sur ce chapitre'}
+          </span>
         </button>
         <button
           type="button"
@@ -385,6 +653,16 @@ export function SummaryScreen({
           <span>Retour à l’accueil</span>
         </button>
       </div>
+
+      {diplomaOpen && appState && questProgress && (
+        <Suspense fallback={null}>
+          <QuestDiplomaModal
+            state={appState}
+            quest={questProgress}
+            onClose={() => setDiplomaOpen(false)}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

@@ -1,7 +1,14 @@
-import { useState } from 'react';
-import { ArrowLeft, Play } from 'lucide-react';
+import { Suspense, lazy, useState } from 'react';
+import { ArrowLeft, BookOpen, Lock, Play } from 'lucide-react';
+import { StarRating } from '../components/StarRating';
+import { getIslandForModule, getIslandStatus, isLevelUnlocked } from '../core/adventure';
+import { getModuleMemo } from '../core/moduleMemos';
 import { getLevelMastery } from '../core/storage';
 import type { AppState, Difficulty, MathModule, SessionLength } from '../core/types';
+
+const MemoModal = lazy(() =>
+  import('../components/MemoModal').then((m) => ({ default: m.MemoModal })),
+);
 
 interface ModuleSetupScreenProps {
   module: MathModule;
@@ -48,26 +55,56 @@ export function ModuleSetupScreen({
   const [difficulty, setDifficulty] = useState<Difficulty>(1);
   const [mode, setMode] = useState<string>(module.defaultMode);
   const [length, setLength] = useState<SessionLength>(10);
+  const [memoOpen, setMemoOpen] = useState(false);
+
+  const island = getIslandForModule(module.id);
+  const islandStatus = island ? getIslandStatus(state, island.id) : null;
+  const memo = getModuleMemo(module.id);
+
+  const selectedLock = isLevelUnlocked(state, module.id, difficulty);
+  const activeDifficulty: Difficulty = selectedLock.unlocked ? difficulty : 1;
+  const canStart = isLevelUnlocked(state, module.id, activeDifficulty).unlocked;
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        <button
-          type="button"
-          onClick={onBack}
-          className="flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 shadow-xs hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          <span>Accueil</span>
-        </button>
-        <div>
-          <span className="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-            {module.level}
-          </span>
-          <h1 className="text-xl font-extrabold text-slate-900 dark:text-white">
-            {module.title}
-          </h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={onBack}
+            className="flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 shadow-xs hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            <span>Accueil</span>
+          </button>
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="mq-accent-text text-xs font-bold uppercase tracking-wider">
+                {module.level}
+                {island ? ` • Île ${island.code} : ${island.name} — ${island.mathSubtitle}` : ''}
+              </span>
+              {islandStatus?.isRevisionAccess && (
+                <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[11px] font-bold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+                  Accès révision
+                </span>
+              )}
+            </div>
+            <h1 className="text-xl font-extrabold text-slate-900 dark:text-white">
+              {module.title}
+            </h1>
+          </div>
         </div>
+
+        {memo && (
+          <button
+            type="button"
+            onClick={() => setMemoOpen(true)}
+            className="mq-accent-pill flex h-10 items-center gap-2 rounded-xl px-3.5 text-sm font-bold shadow-xs transition hover:brightness-95"
+          >
+            <BookOpen className="h-4 w-4" />
+            <span>Mémo du chapitre</span>
+          </button>
+        )}
       </div>
 
       {/* Difficulté */}
@@ -77,38 +114,63 @@ export function ModuleSetupScreen({
         </h2>
         <div className="grid gap-2.5">
           {DIFFICULTY_OPTIONS.map((opt) => {
-            const active = difficulty === opt.level;
+            const lockInfo = isLevelUnlocked(state, module.id, opt.level);
+            const active = activeDifficulty === opt.level && lockInfo.unlocked;
             const info = getLevelMastery(state, module.id, opt.level);
+            const pillText = !lockInfo.unlocked
+              ? 'Verrouillé'
+              : info.stars === 3
+                ? `Expert • ${info.recentAccuracy ?? 0}%`
+                : info.stars === 2
+                  ? `Validé • ${info.recentAccuracy ?? 0}%`
+                  : info.count > 0
+                    ? info.count < 15
+                      ? `${info.percent ?? 0}% (${info.count}/15)`
+                      : `${info.recentAccuracy ?? 0}% (${info.count} q.)`
+                    : 'Nouveau';
+
             return (
               <button
                 key={opt.level}
                 type="button"
-                onClick={() => setDifficulty(opt.level)}
-                className={`flex items-center justify-between rounded-2xl border p-4 text-left transition ${
-                  active
-                    ? 'border-indigo-500 bg-indigo-50/70 ring-2 ring-indigo-500/20 dark:border-indigo-400 dark:bg-indigo-950/50'
-                    : 'border-slate-200 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900'
+                disabled={!lockInfo.unlocked}
+                onClick={() => lockInfo.unlocked && setDifficulty(opt.level)}
+                className={`flex items-center justify-between gap-3 rounded-2xl border p-4 text-left transition ${
+                  !lockInfo.unlocked
+                    ? 'cursor-not-allowed border-slate-200 bg-slate-50/80 opacity-75 dark:border-slate-800 dark:bg-slate-900/50'
+                    : active
+                      ? 'mq-accent-card-active'
+                      : 'border-slate-200 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900'
                 }`}
               >
-                <div>
-                  <div className="text-base font-bold text-slate-900 dark:text-white">
-                    {opt.title}
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 text-base font-bold text-slate-900 dark:text-white">
+                    {!lockInfo.unlocked && <Lock className="h-4 w-4 shrink-0 text-slate-500" />}
+                    <span>{opt.title}</span>
                   </div>
                   <div className="text-sm text-slate-600 dark:text-slate-300">
                     {module.difficultyDescriptions?.[opt.level] ?? opt.fallbackSubtitle}
                   </div>
+                  <div className="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">
+                    {!lockInfo.unlocked ? lockInfo.reason : info.nextGoalHint}
+                  </div>
                 </div>
-                <span
-                  className={`ml-3 shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${
-                    info.status === 'maitrise'
-                      ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                      : info.percent !== null
-                        ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
-                        : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
-                  }`}
-                >
-                  {info.percent !== null ? `${info.percent}%` : 'Nouveau'}
-                </span>
+                <div className="ml-2 flex shrink-0 flex-col items-end gap-1">
+                  <StarRating stars={info.stars} size="sm" />
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                      !lockInfo.unlocked
+                        ? 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
+                        : info.status === 'maitrise'
+                          ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                          : info.count > 0
+                            ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                            : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
+                    }`}
+                  >
+                    {pillText}
+                  </span>
+                </div>
               </button>
             );
           })}
@@ -136,7 +198,7 @@ export function ModuleSetupScreen({
                 onClick={() => setMode(m.id)}
                 className={`rounded-2xl border p-3.5 text-left transition ${
                   active
-                    ? 'border-indigo-500 bg-indigo-50/70 ring-2 ring-indigo-500/20 dark:border-indigo-400 dark:bg-indigo-950/50'
+                    ? 'mq-accent-card-active'
                     : 'border-slate-200 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900'
                 }`}
               >
@@ -165,7 +227,7 @@ export function ModuleSetupScreen({
                 onClick={() => setLength(opt.value)}
                 className={`rounded-xl border px-3 py-3 text-sm font-bold transition ${
                   active
-                    ? 'border-indigo-500 bg-indigo-600 text-white shadow-sm'
+                    ? 'mq-accent-btn border-transparent shadow-sm'
                     : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200'
                 }`}
               >
@@ -178,12 +240,23 @@ export function ModuleSetupScreen({
 
       <button
         type="button"
-        onClick={() => onStart({ difficulty, mode, length })}
-        className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-indigo-600 text-lg font-extrabold text-white shadow-lg shadow-indigo-600/25 transition hover:bg-indigo-700 active:scale-[0.99]"
+        disabled={!canStart}
+        onClick={() => canStart && onStart({ difficulty: activeDifficulty, mode, length })}
+        className="mq-accent-btn flex h-14 w-full items-center justify-center gap-2 rounded-2xl text-lg font-extrabold shadow-lg transition active:scale-[0.99] disabled:opacity-50"
       >
         <Play className="h-5 w-5 fill-current" />
         <span>C’est parti !</span>
       </button>
+
+      {memoOpen && memo && (
+        <Suspense fallback={null}>
+          <MemoModal
+            memo={memo}
+            onClose={() => setMemoOpen(false)}
+            actionLabel="Retour à la préparation"
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

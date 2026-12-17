@@ -33,6 +33,15 @@ export const ACTIVE_MODULES: MathModule[] = [
 
 export const UPCOMING_MODULES: UpcomingModule[] = [];
 
+export const MAX_STARS_PER_MODULE = 9;
+export const MAX_TOTAL_STARS = ACTIVE_MODULES.length * MAX_STARS_PER_MODULE;
+
 export function getModuleById(id: string): MathModule | undefined {
   return ACTIVE_MODULES.find((m) => m.id === id);
+}
+
+export function getModuleSubModeCount(moduleId: string): number {
+  const mod = getModuleById(moduleId);
+  if (!mod) return 0;
+  return mod.modes.filter((m) => m.id !== 'mixed').length;
 }

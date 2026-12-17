@@ -1,11 +1,14 @@
-import type { ChoiceOption, Difficulty, ValidationResult } from '../../core/types';
-import { pick, randInt, shuffle } from './helpers';
+import { validateAlgebraAnswer } from '../../core/algebra';
+import type { Difficulty, ValidationResult } from '../../core/types';
+import { pick, randInt } from './helpers';
 
 export interface DistributiviteLitteralePayload {
   subKind: 'developper' | 'factoriser' | 'reduire';
   promptLatex: string;
-  choices: ChoiceOption[];
-  correctChoiceId: string;
+  expectedExpr: string;
+  expectedLatex: string;
+  expectedFactor?: number;
+  allowPowers?: boolean;
   explanation: string;
 }
 
@@ -18,52 +21,42 @@ export function generateDistributiviteLitterale(
     const k = randInt(2, 7);
     const b = randInt(2, 9);
     const sign: '+' | '-' = Math.random() < 0.5 ? '+' : '-';
-    const oppSign = sign === '+' ? '-' : '+';
 
     if (difficulty <= 2) {
       const promptLatex = `${k}(x ${sign} ${b})`;
-      const correct = `${k}x ${sign} ${k * b}`;
-      const decoys = [
-        `${k}x ${sign} ${b}`,
-        `${k}x ${oppSign} ${k * b}`,
-        `${k}x ${sign} ${k + b}`,
-      ];
+      const expectedExpr = `${k}x ${sign} ${k * b}`;
       return {
         subKind: 'developper',
         promptLatex,
-        correctChoiceId: 'dl-ok',
+        expectedExpr,
+        expectedLatex: expectedExpr,
         explanation: `On multiplie ${k} par x (ce qui donne ${k}x) ET ${k} par ${b} (ce qui donne ${k * b}), en gardant le signe « ${sign} ».`,
-        choices: shuffle<ChoiceOption>([
-          { id: 'dl-ok', content: { kind: 'latex', value: correct } },
-          ...decoys.map((ltx, i) => ({
-            id: `dl-d-${i}`,
-            content: { kind: 'latex' as const, value: ltx },
-          })),
-        ]),
       };
     }
 
-    // Niveau 3 : k(ax ± b)
+    // Niveau 3 : soit x(x ± b) avec carré actif, soit k(ax ± b)
+    if (Math.random() < 0.45) {
+      const promptLatex = `x(x ${sign} ${b})`;
+      const expectedExpr = `x^2 ${sign} ${b}x`;
+      return {
+        subKind: 'developper',
+        promptLatex,
+        expectedExpr,
+        expectedLatex: expectedExpr,
+        allowPowers: true,
+        explanation: `On distribue x sur x (x × x = x²) et sur ${b} (x × ${b} = ${b}x), soit x² ${sign} ${b}x.`,
+      };
+    }
+
     const a = randInt(2, 4);
     const promptLatex = `${k}(${a}x ${sign} ${b})`;
-    const correct = `${k * a}x ${sign} ${k * b}`;
-    const decoys = [
-      `${k * a}x ${sign} ${b}`,
-      `${k + a}x ${sign} ${k * b}`,
-      `${k * a}x ${oppSign} ${k * b}`,
-    ];
+    const expectedExpr = `${k * a}x ${sign} ${k * b}`;
     return {
       subKind: 'developper',
       promptLatex,
-      correctChoiceId: 'dl-ok',
+      expectedExpr,
+      expectedLatex: expectedExpr,
       explanation: `On distribue ${k} sur ${a}x (${k} × ${a}x = ${k * a}x) et sur ${b} (${k} × ${b} = ${k * b}).`,
-      choices: shuffle<ChoiceOption>([
-        { id: 'dl-ok', content: { kind: 'latex', value: correct } },
-        ...decoys.map((ltx, i) => ({
-          id: `dl-d-${i}`,
-          content: { kind: 'latex' as const, value: ltx },
-        })),
-      ]),
     };
   }
 
@@ -71,51 +64,32 @@ export function generateDistributiviteLitterale(
     const k = randInt(2, 7);
     const b = randInt(2, 8);
     const sign: '+' | '-' = Math.random() < 0.5 ? '+' : '-';
-    const oppSign = sign === '+' ? '-' : '+';
 
     if (difficulty <= 2) {
       const promptLatex = `${k}x ${sign} ${k * b}`;
-      const correct = `${k}(x ${sign} ${b})`;
-      const decoys = [
-        `${k}(x ${sign} ${k * b})`,
-        `${k}(x ${oppSign} ${b})`,
-        `${k * b}(x ${sign} 1)`,
-      ];
+      const expectedExpr = `${k}(x ${sign} ${b})`;
       return {
         subKind: 'factoriser',
         promptLatex,
-        correctChoiceId: 'dl-ok',
+        expectedExpr,
+        expectedLatex: expectedExpr,
+        expectedFactor: k,
         explanation: `${k}x ${sign} ${k * b} = ${k} × x ${sign} ${k} × ${b} = ${k}(x ${sign} ${b}).`,
-        choices: shuffle<ChoiceOption>([
-          { id: 'dl-ok', content: { kind: 'latex', value: correct } },
-          ...decoys.map((ltx, i) => ({
-            id: `dl-d-${i}`,
-            content: { kind: 'latex' as const, value: ltx },
-          })),
-        ]),
       };
     }
 
-    const a = randInt(2, 4);
-    const promptLatex = `${k * a}x ${sign} ${k * b}`;
-    const correct = `${k}(${a}x ${sign} ${b})`;
-    const decoys = [
-      `${k}(${a}x ${sign} ${k * b})`,
-      `${k}(${k * a}x ${sign} ${b})`,
-      `${k}(${a}x ${oppSign} ${b})`,
-    ];
+    // Niveau 3 : facteur commun k avec a premier par rapport à b ou b=1 pour éviter facteur ambigu plus grand
+    const a = pick([2, 3]);
+    const bCoprime = a === 2 ? pick([3, 5, 7]) : pick([2, 4, 5, 7]);
+    const promptLatex = `${k * a}x ${sign} ${k * bCoprime}`;
+    const expectedExpr = `${k}(${a}x ${sign} ${bCoprime})`;
     return {
       subKind: 'factoriser',
       promptLatex,
-      correctChoiceId: 'dl-ok',
-      explanation: `On repère le facteur commun ${k} : ${k * a}x = ${k} × ${a}x et ${k * b} = ${k} × ${b}.`,
-      choices: shuffle<ChoiceOption>([
-        { id: 'dl-ok', content: { kind: 'latex', value: correct } },
-        ...decoys.map((ltx, i) => ({
-          id: `dl-d-${i}`,
-          content: { kind: 'latex' as const, value: ltx },
-        })),
-      ]),
+      expectedExpr,
+      expectedLatex: expectedExpr,
+      expectedFactor: k,
+      explanation: `On repère le plus grand facteur commun ${k} : ${k * a}x = ${k} × ${a}x et ${k * bCoprime} = ${k} × ${bCoprime}.`,
     };
   }
 
@@ -129,25 +103,14 @@ export function generateDistributiviteLitterale(
   const sumX = a1 + a2;
   const resConst = signConst === '+' ? b1 + b2 : b1 - b2;
   const promptLatex = `${a1}x + ${b1} + ${a2}x ${signConst} ${b2}`;
-  const correct = `${sumX}x + ${resConst}`;
-  const decoys = [
-    `${sumX + resConst}x`,
-    `${a1 * a2}x + ${resConst}`,
-    `${sumX}x + ${b1 + (signConst === '+' ? b2 + 2 : b2)}`,
-  ];
+  const expectedExpr = `${sumX}x + ${resConst}`;
 
   return {
     subKind: 'reduire',
     promptLatex,
-    correctChoiceId: 'dl-ok',
+    expectedExpr,
+    expectedLatex: expectedExpr,
     explanation: `On regroupe les termes en x ensemble (${a1}x + ${a2}x = ${sumX}x) et les nombres seuls ensemble (${b1} ${signConst} ${b2} = ${resConst}).`,
-    choices: shuffle<ChoiceOption>([
-      { id: 'dl-ok', content: { kind: 'latex', value: correct } },
-      ...decoys.map((ltx, i) => ({
-        id: `dl-d-${i}`,
-        content: { kind: 'latex' as const, value: ltx },
-      })),
-    ]),
   };
 }
 
@@ -155,24 +118,35 @@ export function validateDistributiviteLitterale(
   payload: DistributiviteLitteralePayload,
   userAnswer: unknown,
 ): ValidationResult {
-  const selectedId = typeof userAnswer === 'string' ? userAnswer : '';
-  const selected = payload.choices.find((c) => c.id === selectedId);
-  const expected = payload.choices.find((c) => c.id === payload.correctChoiceId)!;
+  const requiredForm = payload.subKind === 'factoriser' ? 'factored' : 'expanded';
+  const check = validateAlgebraAnswer({
+    userAnswer,
+    expectedExpr: payload.expectedExpr,
+    expectedLatex: payload.expectedLatex,
+    allowedVariables: ['x'],
+    requiredForm,
+    expectedFactor: payload.expectedFactor,
+  });
 
-  if (selectedId === payload.correctChoiceId) {
+  if (check.isCorrect) {
     return {
       isCorrect: true,
       feedback: `Bravo ! ${payload.explanation}`,
-      expectedDisplay: expected.content,
-      userDisplay: selected?.content ?? expected.content,
+      expectedDisplay: { kind: 'latex', value: check.expectedLatex },
+      userDisplay: { kind: 'latex', value: check.userLatex },
     };
   }
 
   return {
     isCorrect: false,
-    feedback: `Pas tout à fait ! ${payload.explanation}`,
-    expectedDisplay: expected.content,
-    userDisplay: selected?.content ?? { kind: 'text', value: 'Aucun choix' },
+    feedback: check.parseError
+      ? check.parseError
+      : check.formIssue
+        ? 'Ton expression a la bonne valeur, mais pas encore la forme attendue.'
+        : `Pas tout à fait ! ${payload.explanation}`,
+    ...(check.hint ? { hint: check.hint } : {}),
+    expectedDisplay: { kind: 'latex', value: check.expectedLatex },
+    userDisplay: { kind: 'latex', value: check.userLatex },
     decomposition: {
       summary: payload.explanation,
       steps: [
@@ -185,7 +159,7 @@ export function validateDistributiviteLitterale(
                 ? 'Mettre le facteur commun devant'
                 : 'Regrouper les termes de même nature',
           description: payload.explanation,
-          mathLatex: `${payload.promptLatex} = ${expected.content.value}`,
+          mathLatex: `${payload.promptLatex} = ${check.expectedLatex}`,
         },
       ],
     },
