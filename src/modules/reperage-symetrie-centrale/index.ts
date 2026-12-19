@@ -24,7 +24,7 @@ export const reperageSymetrieCentraleModule: MathModule = {
   title: 'Repérage & Symétrie centrale',
   shortDescription:
     'Lire et placer des coordonnées dans le plan, symétrique par demi-tour et propriétés de conservation.',
-  level: '5ème',
+  level: 'Collège',
   domain: 'espace-geometrie',
   modeSectionLabel: 'Thème travaillé',
   modes: Object.entries(MODE_LABELS).map(([id, label]) => ({

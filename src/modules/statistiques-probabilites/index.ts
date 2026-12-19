@@ -45,7 +45,7 @@ export const statistiquesProbabilitesModule: MathModule = {
   title: 'Statistiques & Probabilités',
   shortDescription:
     'Effectifs, fréquences, diagrammes en barres, moyenne simple, vocabulaire et équiprobabilité.',
-  level: '5ème',
+  level: 'Collège',
   domain: 'donnees-probas',
   defaultMode: 'mixed',
   modeSectionLabel: '2. Domaine d’entraînement',

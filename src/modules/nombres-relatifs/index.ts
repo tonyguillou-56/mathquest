@@ -45,7 +45,7 @@ export const nombresRelatifsModule: MathModule = {
   title: 'Nombres relatifs',
   shortDescription:
     'Opposé, valeur absolue, repérage sur droite graduée, comparaison, additions et soustractions.',
-  level: '5ème',
+  level: 'Collège',
   domain: 'nombres-calculs',
   defaultMode: 'mixed',
   modeSectionLabel: '2. Domaine d’entraînement',

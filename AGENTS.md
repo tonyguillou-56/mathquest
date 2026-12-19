@@ -1,10 +1,10 @@
-# AGENTS.md — Architecture & Règles de Développement (MathQuest 5ème)
+# AGENTS.md — Architecture & Règles de Développement (MathQuest Collège)
 
 ## 1. Vision & Périmètre
-Application web éducative offline-first (PWA installable, pensée pour tablette Android et empaquetable en APK via Capacitor) dédiée au **programme officiel français de mathématiques de 5ème** (**MathQuest 5ème**).
+Application web éducative offline-first (PWA installable, pensée pour tablette Android et empaquetable en APK via Capacitor) dédiée au **programme officiel français de mathématiques du collège (cycle 4 : 5e, 4e, 3e)** (**MathQuest Collège**).
 - **Multi-élèves :** Sélection/création de profils élèves (`ProfileSelectorScreen`) avec synchronisation cloud optionnelle sur Google Drive (via Google Apps Script) générant automatiquement un fichier Obsidian `<Prenom>.md` et une sauvegarde JSON par élève.
 - **Approche pédagogique :** Pratique active, feedback immédiat et bienveillant, renforcement positif (étoiles, XP, bambous `🎋`, séries, micro-célébrations visuelles/sonores) sans infantiliser l'interface.
-- **Couverture complète 5ème :** 14 modules couvrant les 5 domaines officiels, organisés en **Mode Aventure** (Archipel de 6 îles) ou en vue par domaines.
+- **Couverture cycle 4 (5e, 4e, 3e) :** 14 modules couvrant les 5 domaines officiels, organisés en **Mode Aventure** (Archipel de 6 îles) ou en vue par domaines.
 
 ## 2. Stack Technique & Contraintes Build
 - **Framework :** React 18.3 + TypeScript strict (`strict`, `noUncheckedIndexedAccess`, `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`) + Vite 6.
@@ -15,7 +15,7 @@ Application web éducative offline-first (PWA installable, pensée pour tablette
 
 ## 3. Architecture Modulaire (Règle d'or)
 Chaque chapitre mathématique est un **module isolé** dans `src/modules/<id>/` respectant **`module.id === nom-du-dossier`**, implémentant `MathModule` (`src/core/types.ts`) :
-- `id`, `title`, `shortDescription`, `level` (`"5ème"`), `domain` (`CurriculumDomainId`), `modes` (`ModuleModeOption[]`), `defaultMode`, `difficultyDescriptions?`, `modeSectionLabel?`.
+- `id`, `title`, `shortDescription`, `level` (`"Collège"`), `domain` (`CurriculumDomainId`), `modes` (`ModuleModeOption[]`), `defaultMode`, `difficultyDescriptions?`, `modeSectionLabel?`.
 - `generateExercise(difficulty: 1 | 2 | 3, options?: { mode?: string }): Exercise`
   - Retourne un `Exercise` déclaratif : `prompt` (`instruction`, `content`, `visual?` rendu par `ExerciseVisualView.tsx`), `inputKind` parmi `'math-editor' | 'word-bricks' | 'choice-cards' | 'multi-select' | 'cascade-steps' | 'number-line' | 'cartesian-grid'`, `inputConfig`, `skillTag`, `skillLabel`, `payload`.
 - `validateAnswer(exercise: Exercise, userAnswer: unknown): ValidationResult`
@@ -37,18 +37,18 @@ Chaque chapitre mathématique est un **module isolé** dans `src/modules/<id>/` 
 - **Migration sans perte :** toute évolution de `AppState` doit être rétrocompatible via `createDefaultState()` et `sanitizeAppState()` dans `src/core/storage.ts` pour préserver les profils locaux et Google Drive existants.
 
 ## 4. Systèmes de Progression, Étoiles & Mode Aventure
-- **Étoiles & Maîtrise (`src/core/storage.ts`) :** par module et par niveau (`1 | 2 | 3`), étoiles durables (`Math.max`) sur une fenêtre glissante des **15 dernières réponses** (les révisions d'erreurs ne comptent pas pour les étoiles) :
-  - `⭐` (Découverte) : ≥ 8 bonnes réponses cumulées et ≥ 60 % sur la fenêtre récente (`+15 XP`, `+2 🎋`)
-  - `⭐⭐` (Niveau validé) : ≥ 15 réponses, fenêtre `15/15` à ≥ 80 %, et diversité (≥ 5 en mixte ou ≥ 2 compétences) (`+30 XP`, `+4 🎋`)
-  - `⭐⭐⭐` (Expert) : ≥ 20 réponses, fenêtre `15/15` à ≥ 90 %, ≥ 10 en mixte et ≥ 2–3 compétences maîtrisées (`+50 XP`, `+6 🎋` ; `MAX_STARS_PER_MODULE = 9`, `MAX_TOTAL_STARS = 126`).
+- **Étoiles & Maîtrise (`src/core/storage.ts`) :** pyramide `1 ⭐ (N1) + 2 ⭐ (N2) + 3 ⭐ (N3)` (`MAX_STARS_PER_MODULE = 6`, `MAX_TOTAL_STARS = 84`), étoiles durables (`Math.max`, bornées au plafond du niveau) — les révisions d'erreurs ne comptent pas :
+  - **Niveau 1 (`1 ⭐`, fenêtre `5` q.) :** `⭐` dès 5 bonnes réponses et ≥ 75 % récent (`+15 XP`, `+2 🎋`) → ouvre `N2`.
+  - **Niveau 2 (`2 ⭐`, fenêtre `10` q.) :** `⭐` dès 5 bonnes réponses ≥ 70 % (`+20 XP`, `+3 🎋`, ouvre `N3`) ; `⭐⭐` à ≥ 10 rép., ≥ 80 % et diversité (`≥ 4` mixte ou `≥ 2` notions) (`+35 XP`, `+4 🎋`).
+  - **Niveau 3 (`3 ⭐`, fenêtre `15` q.) :** `⭐` à 5 bonnes rép. ≥ 70 % (`+25 XP`, `+3 🎋`) ; `⭐⭐` à ≥ 10 rép. ≥ 80 % + diversité (`+40 XP`, `+5 🎋`) ; `⭐⭐⭐` à ≥ 15 rép., ≥ 90 % récent, ≥ 8 en mixte et `2–3` notions maîtrisées (`+60 XP`, `+8 🎋`).
 - **XP, Bambous, Badges & Compagnons (`src/core/xpCurve.ts`, `src/core/progression.ts`) :**
   - Courbe XP sur 20 niveaux, monnaie bambous `🎋`, **36 badges** (Bronze / Argent / Or).
-  - **8 espèces de compagnons** (`red-panda`, `kitten`, `giant-panda`, `wolf`, `arctic-fox`, `owl`, `raccoon`, `dragon`), renommables individuellement, **15 accessoires** (dont micro de chant, cape étoilée, couronne de fleurs…), **7 palettes de couleurs**.
+  - **8 espèces de compagnons** (`red-panda` au départ, `kitten` après 3 quêtes du jour, 5 gardiens liés aux Phares 1 à 3S, `dragon` à 6/6 Phares), renommables individuellement, **15 accessoires** (dont micro de chant, cape étoilée, couronne de fleurs…), **7 palettes de couleurs**.
 - **Mode Aventure & Archipel (`src/core/adventure.ts`, `src/components/ArchipelagoMap.tsx`) :**
-  - 6 îles en losange (`island-1` → voie Nord `island-2n`/`island-3n` & voie Sud `island-2s`/`island-3s` → `island-6`), déblocage progressif par étoiles, compagnons liés aux îles.
+  - 6 îles en losange (`island-1` → voie Nord `island-2n`/`island-3n` & voie Sud `island-2s`/`island-3s` → `island-6`), déblocage progressif par étoiles (`6 ⭐` puis `14+4 ⭐` puis `30+8+8 ⭐`), compagnons gardiens liés aux Phares.
   - **Niveaux verrouillés :** `N1` ouvert dès que l'île est accessible ; `N2` et `N3` nécessitent ≥ 1 ⭐ sur le niveau précédent (hors mode accès libre).
-  - **Phares :** défi mixte de 10 questions (N1/N2) couvrant les chapitres de l'île (réussite ≥ 8/10 → phare allumé + bonus bambous/XP).
-  - **Coffres :** ouverts automatiquement à 75 % des étoiles naturelles de l'île (jamais sous déblocage parent seul, jamais double-crédités).
+  - **Phares :** débloqués lorsque chaque chapitre de l'île a validé le **Niveau 2 complet (`2/2 ⭐`)** ; défi mixte de 10 questions (majorité N2 ; réussite ≥ 8/10 → phare allumé + `+25 🎋` + `+60 XP` + compagnon gardien).
+  - **La Quête des 6 Phares :** *Maître des Phares* à `6/6` phares allumés ; *Légende de l'Archipel* à `6/6` phares + `84/84 ⭐` (100 %).
   - **Espace Parent (`SettingsModal.tsx`) :** code PIN optionnel à 4 chiffres, déblocage révision par île, bascule Mode Aventure / Accès libre.
 
 ## 5. UX / UI, Direction Artistique & Ergonomie Tablette
@@ -61,10 +61,10 @@ Chaque chapitre mathématique est un **module isolé** dans `src/modules/<id>/` 
 
 ## 6. Intégration Obsidian & Synchronisation Google Drive
 - **Export de session (`src/core/obsidianExport.ts`) :** Rapport `.md` exportable via Web Share API, téléchargement ou copie :
-  - **Frontmatter YAML :** `date`, `type: suivi-maths`, `eleve`, `niveau: 5eme`, `module`, `module_titre`, `difficulte`, `score`, `taux_reussite`, `duree_secondes`, `meilleure_serie`, `tags`.
+  - **Frontmatter YAML :** `date`, `type: suivi-maths`, `eleve`, `niveau: college`, `module`, `module_titre`, `difficulte`, `score`, `taux_reussite`, `duree_secondes`, `meilleure_serie`, `tags`.
   - **Corps :** Callout `> [!summary]`, compétences travaillées, erreurs détaillées en `> [!failure]` (LaTeX `$...$`) ou `> [!success]` si sans faute.
 - **Synchronisation multi-profils Google Drive (`src/core/driveSync.ts`, `src/core/usersStore.ts`, `src/core/userMarkdown.ts`, `google-apps-script/Code.gs`) :**
-  - Met à jour `<Prenom>.md` (suivi global Obsidian : YAML incluant étoiles, îles, phares, coffres ; tableau par domaine ; tableau d'avancement dans l'Archipel ; historique des sessions) et `_sync/<id>.json`.
+  - Met à jour `<Prenom>.md` (suivi global Obsidian : YAML incluant étoiles, îles, phares, statut de quête ; tableau d'avancement dans l'Archipel ; maîtrise par chapitre ; historique des sessions) et `_sync/<id>.json`.
   - **Contrainte CORS Apps Script :** toujours conserver `Content-Type: text/plain;charset=utf-8` sur les requêtes `POST`.
   - **Sécurité Git :** ne jamais commiter de secrets (`SECRET_TOKEN`, clés admin/session) ni de données personnelles élèves.
 

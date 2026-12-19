@@ -1,23 +1,25 @@
-import { applyLighthouseOutcome, openEligibleChests } from './adventure';
+import {
+  applyLighthouseOutcome,
+  getIslandStatus,
+  ISLANDS_CATALOG,
+} from './adventure';
 import { applyDailyQuestCompletion } from './dailyQuest';
 import { ACTIVE_MODULES } from './registry';
 import {
   computeEligibleSpecies,
   getActiveMascotName,
-  getIslandStars,
   getLevelMastery,
+  getStarReward,
   getTotalStars,
   isModuleMastered,
   isModuleValidated,
   recordAttempt,
   type RecordAttemptOptions,
-  STAR_REWARDS,
 } from './storage';
 import type {
   AppState,
   BadgeId,
   BadgeTier,
-  ChestOpenedEvent,
   ColorPaletteId,
   CurriculumDomainId,
   DailyQuestOutcome,
@@ -32,8 +34,6 @@ import type {
 import {
   DEFAULT_MASCOT_NAMES,
   getLevelInfo,
-  ISLAND_MODULE_GROUPS,
-  LEVEL_XP_STEPS,
   type LevelInfo,
 } from './xpCurve';
 
@@ -167,7 +167,7 @@ export const ACCESSORY_CATALOG: AccessoryItem[] = [
   {
     id: 'crown',
     label: 'Couronne dorée',
-    description: 'Réservée aux championnes de 5ème.',
+    description: 'Réservée aux championnes du collège.',
     cost: 220,
   },
   {
@@ -236,56 +236,56 @@ export const SPECIES_CATALOG: SpeciesItem[] = [
     label: 'Panda roux',
     defaultName: DEFAULT_MASCOT_NAMES['red-panda'],
     description: 'Malicieux, doux et toujours prêt pour une série de calculs.',
-    unlockLabel: 'Île 1 — Atoll des Bambous (départ)',
+    unlockLabel: 'Compagnon de départ',
   },
   {
     id: 'kitten',
     label: 'Chaton curieux',
     defaultName: DEFAULT_MASCOT_NAMES.kitten,
-    description: 'Un petit chat joueur qui adore les énigmes rapides.',
-    unlockLabel: 'Bonus de départ : atteindre le Niveau XP 3',
+    description: 'Un petit chat joueur qui adore les défis quotidiens.',
+    unlockLabel: 'Régularité : terminer 3 Quêtes du jour',
   },
   {
     id: 'giant-panda',
     label: 'Panda géant',
     defaultName: DEFAULT_MASCOT_NAMES['giant-panda'],
-    description: 'Calme et gourmand, champion des fractions et relatifs.',
-    unlockLabel: 'Île 2N — Fjord des Glaces (8 ⭐ sur l’Atoll des Bambous)',
-  },
-  {
-    id: 'wolf',
-    label: 'Loup des étoiles',
-    defaultName: DEFAULT_MASCOT_NAMES.wolf,
-    description: 'Fidèle éclaireur des figures, angles et symétries.',
-    unlockLabel: 'Île 2S — Cap de la Boussole (8 ⭐ sur l’Atoll des Bambous)',
+    description: 'Calme et gourmand, gardien de l’Atoll des Bambous.',
+    unlockLabel: 'Allumer le Phare 1 — Atoll des Bambous',
   },
   {
     id: 'arctic-fox',
     label: 'Renard polaire',
     defaultName: DEFAULT_MASCOT_NAMES['arctic-fox'],
-    description: 'Vif et observateur pour dompter tableaux, ratios et hasards.',
-    unlockLabel: 'Île 3N — Port des Marchands (20 ⭐ total et ≥ 6 ⭐ sur 2N)',
+    description: 'Vif et observateur, gardien du Fjord des Glaces.',
+    unlockLabel: 'Allumer le Phare 2N — Fjord des Glaces',
   },
   {
-    id: 'owl',
-    label: 'Hibou savant',
-    defaultName: DEFAULT_MASCOT_NAMES.owl,
-    description: 'Gardien sage des triangles, parallélogrammes et volumes.',
-    unlockLabel: 'Île 3S — Cité des Bâtisseurs (20 ⭐ total et ≥ 6 ⭐ sur 2S)',
+    id: 'wolf',
+    label: 'Loup des étoiles',
+    defaultName: DEFAULT_MASCOT_NAMES.wolf,
+    description: 'Fidèle éclaireur, gardien du Cap de la Boussole.',
+    unlockLabel: 'Allumer le Phare 2S — Cap de la Boussole',
   },
   {
     id: 'raccoon',
     label: 'Raton laveur codeur',
     defaultName: DEFAULT_MASCOT_NAMES.raccoon,
-    description: 'Inventeur astucieux des algorithmes et formules littérales.',
-    unlockLabel: 'Île 6 — Citadelle des Étoiles (45 ⭐ total, ≥ 12 ⭐ Nord & Sud)',
+    description: 'Astucieux stratège des pourcentages et du hasard.',
+    unlockLabel: 'Allumer le Phare 3N — Port des Marchands',
+  },
+  {
+    id: 'owl',
+    label: 'Hibou savant',
+    defaultName: DEFAULT_MASCOT_NAMES.owl,
+    description: 'Sage architecte des figures, aires et volumes.',
+    unlockLabel: 'Allumer le Phare 3S — Cité des Bâtisseurs',
   },
   {
     id: 'dragon',
     label: 'Petit dragon céleste',
     defaultName: DEFAULT_MASCOT_NAMES.dragon,
-    description: 'Compagnon légendaire des héroïnes du programme de 5ème.',
-    unlockLabel: 'Légendaire : atteindre le Niveau XP 15 ou 65 ⭐',
+    description: 'Gardien légendaire réveillé par la lumière des 6 Phares.',
+    unlockLabel: 'Victoire : allumer les 6 Phares de l’Archipel',
   },
 ];
 
@@ -372,7 +372,7 @@ export const BADGE_CATALOG: BadgeItem[] = [
     family: 'streaks',
   },
 
-  // Famille 2 — Exploration du programme 5ème
+  // Famille 2 — Exploration du programme Collège
   {
     id: 'explorer-3',
     title: 'Exploratrice',
@@ -391,7 +391,7 @@ export const BADGE_CATALOG: BadgeItem[] = [
   },
   {
     id: 'explorer-all',
-    title: 'Tour complet 5ème',
+    title: 'Tour complet Collège',
     description: 'S’entraîner dans les 14 chapitres du programme.',
     emoji: '🌍',
     tier: 'gold',
@@ -414,11 +414,11 @@ export const BADGE_CATALOG: BadgeItem[] = [
     family: 'exploration',
   },
 
-  // Famille 3 — Maîtrise (⭐⭐), Étoiles & Niveau 3
+  // Famille 3 — Maîtrise, Étoiles & Niveau 3
   {
     id: 'master-level',
     title: 'Premier niveau maîtrisé',
-    description: 'Décrocher ⭐⭐ sur un niveau (min. 15 questions, ≥ 80 %).',
+    description: 'Valider un niveau (⭐ en N1, ou ⭐⭐ en N2 / N3).',
     emoji: '🎓',
     tier: 'bronze',
     family: 'mastery',
@@ -426,7 +426,7 @@ export const BADGE_CATALOG: BadgeItem[] = [
   {
     id: 'master-5',
     title: '5 niveaux maîtrisés',
-    description: 'Décrocher ⭐⭐ sur 5 niveaux différents.',
+    description: 'Valider 5 niveaux différents (⭐ en N1, ⭐⭐ en N2 / N3).',
     emoji: '📘',
     tier: 'silver',
     family: 'mastery',
@@ -434,7 +434,7 @@ export const BADGE_CATALOG: BadgeItem[] = [
   {
     id: 'master-15',
     title: '15 niveaux maîtrisés',
-    description: 'Décrocher ⭐⭐ sur 15 niveaux différents.',
+    description: 'Valider 15 niveaux différents (⭐ en N1, ⭐⭐ en N2 / N3).',
     emoji: '🏛️',
     tier: 'gold',
     family: 'mastery',
@@ -442,7 +442,7 @@ export const BADGE_CATALOG: BadgeItem[] = [
   {
     id: 'master-chapter',
     title: 'Chapitre 100 %',
-    description: 'Décrocher ⭐⭐ sur les 3 niveaux (N1 + N2 + N3) d’un chapitre.',
+    description: 'Valider les 3 niveaux (N1 ⭐ + N2 ⭐⭐ + N3 ⭐⭐) d’un chapitre.',
     emoji: '🎖️',
     tier: 'gold',
     family: 'mastery',
@@ -450,15 +450,15 @@ export const BADGE_CATALOG: BadgeItem[] = [
   {
     id: 'stars-20',
     title: 'Chasseuse d’étoiles',
-    description: 'Cumuler 20 étoiles sur le programme.',
+    description: 'Cumuler 15 étoiles sur le programme.',
     emoji: '⭐',
     tier: 'bronze',
     family: 'mastery',
   },
   {
     id: 'stars-60',
-    title: 'Constellations 5ème',
-    description: 'Cumuler 60 étoiles sur le programme.',
+    title: 'Constellations Collège',
+    description: 'Cumuler 45 étoiles sur le programme.',
     emoji: '🌟',
     tier: 'silver',
     family: 'mastery',
@@ -466,7 +466,7 @@ export const BADGE_CATALOG: BadgeItem[] = [
   {
     id: 'stars-100',
     title: 'Ciel d’étoiles',
-    description: 'Cumuler 100 étoiles sur 126.',
+    description: 'Cumuler 70 étoiles sur 84.',
     emoji: '🌠',
     tier: 'gold',
     family: 'mastery',
@@ -619,7 +619,7 @@ export function computeAttemptReward(
     xpDelta = Math.max(4, Math.round(rawXp * factor));
   }
 
-  // Barème bambous calibré sur l'année de 5ème :
+  // Barème bambous calibré sur le programme Collège :
   // N1 -> 1, N2 -> 1 (+1 bonus tous les 5 d'affilée), N3 -> 2
   const bambooDelta =
     difficulty === 3
@@ -638,7 +638,8 @@ function countMasteredLevels(state: AppState): number {
   let count = 0;
   for (const mod of ACTIVE_MODULES) {
     for (const lvl of [1, 2, 3] as Difficulty[]) {
-      if (getLevelMastery(state, mod.id, lvl).stars >= 2) {
+      const targetStars = lvl === 1 ? 1 : 2;
+      if (getLevelMastery(state, mod.id, lvl).stars >= targetStars) {
         count += 1;
       }
     }
@@ -719,11 +720,11 @@ export function getBadgeProgress(state: AppState, badgeId: BadgeId): BadgeProgre
       case 'master-chapter':
         return { current: countMasteredChapters(state), target: 1 };
       case 'stars-20':
-        return { current: getTotalStars(state).earned, target: 20 };
+        return { current: getTotalStars(state).earned, target: 15 };
       case 'stars-60':
-        return { current: getTotalStars(state).earned, target: 60 };
+        return { current: getTotalStars(state).earned, target: 45 };
       case 'stars-100':
-        return { current: getTotalStars(state).earned, target: 100 };
+        return { current: getTotalStars(state).earned, target: 70 };
       case 'level3-win':
         return { current: state.progression.level3CorrectCount, target: 5 };
       case 'level3-25':
@@ -843,14 +844,19 @@ function grantSpecies(
   };
 }
 
-const XP_FOR_LEVEL_3 = LEVEL_XP_STEPS[0]! + LEVEL_XP_STEPS[1]!; // 200 XP
-const XP_FOR_LEVEL_15 = LEVEL_XP_STEPS.slice(0, 14).reduce((sum, x) => sum + x, 0);
-
 export interface SpeciesProgressInfo {
   unlocked: boolean;
   percent: number;
   hint: string;
 }
+
+const SPECIES_LIGHTHOUSE_ISLAND: Partial<Record<MascotSpeciesId, IslandId>> = {
+  'giant-panda': 'island-1',
+  'arctic-fox': 'island-2n',
+  wolf: 'island-2s',
+  raccoon: 'island-3n',
+  owl: 'island-3s',
+};
 
 export function getSpeciesProgress(
   state: AppState,
@@ -861,82 +867,59 @@ export function getSpeciesProgress(
     return { unlocked: true, percent: 100, hint: 'Compagnon débloqué !' };
   }
 
-  const level = getLevelInfo(state.progression.xp).level;
-  const totalStars = getTotalStars(state).earned;
-  const island1Stars = getIslandStars(state, ISLAND_MODULE_GROUPS.island1);
-  const island2nStars = getIslandStars(state, ISLAND_MODULE_GROUPS.island2n);
-  const island2sStars = getIslandStars(state, ISLAND_MODULE_GROUPS.island2s);
-  const island3nStars = getIslandStars(state, ISLAND_MODULE_GROUPS.island3n);
-  const island3sStars = getIslandStars(state, ISLAND_MODULE_GROUPS.island3s);
-
-  switch (speciesId) {
-    case 'red-panda':
-      return { unlocked: true, percent: 100, hint: 'Compagnon de départ' };
-    case 'kitten': {
-      const percent = Math.min(99, Math.round((state.progression.xp / XP_FOR_LEVEL_3) * 100));
-      const remXp = Math.max(0, XP_FOR_LEVEL_3 - state.progression.xp);
-      return {
-        unlocked: false,
-        percent,
-        hint: `Niveau XP ${level}/3 (${remXp} XP restants)`,
-      };
-    }
-    case 'giant-panda': {
-      const percent = Math.min(99, Math.round((island1Stars / 8) * 100));
-      return {
-        unlocked: false,
-        percent,
-        hint: `Île 1 (Bambous) : ${island1Stars}/8 ⭐`,
-      };
-    }
-    case 'wolf': {
-      const percent = Math.min(99, Math.round((island1Stars / 8) * 100));
-      return {
-        unlocked: false,
-        percent,
-        hint: `Île 1 (Bambous) : ${island1Stars}/8 ⭐`,
-      };
-    }
-    case 'arctic-fox': {
-      const pTotal = Math.min(1, totalStars / 20);
-      const p2n = Math.min(1, island2nStars / 6);
-      return {
-        unlocked: false,
-        percent: Math.min(99, Math.round(((pTotal + p2n) / 2) * 100)),
-        hint: `${totalStars}/20 ⭐ total • ${island2nStars}/6 ⭐ sur Île 2N`,
-      };
-    }
-    case 'owl': {
-      const pTotal = Math.min(1, totalStars / 20);
-      const p2s = Math.min(1, island2sStars / 6);
-      return {
-        unlocked: false,
-        percent: Math.min(99, Math.round(((pTotal + p2s) / 2) * 100)),
-        hint: `${totalStars}/20 ⭐ total • ${island2sStars}/6 ⭐ sur Île 2S`,
-      };
-    }
-    case 'raccoon': {
-      const north = island2nStars + island3nStars;
-      const south = island2sStars + island3sStars;
-      const pTotal = Math.min(1, totalStars / 45);
-      const pNorth = Math.min(1, north / 12);
-      const pSouth = Math.min(1, south / 12);
-      return {
-        unlocked: false,
-        percent: Math.min(99, Math.round(((pTotal + pNorth + pSouth) / 3) * 100)),
-        hint: `${totalStars}/45 ⭐ total • Nord ${north}/12 ⭐ • Sud ${south}/12 ⭐`,
-      };
-    }
-    case 'dragon': {
-      const pXp = Math.min(1, state.progression.xp / XP_FOR_LEVEL_15);
-      const pStars = Math.min(1, totalStars / 65);
-      return {
-        unlocked: false,
-        percent: Math.min(99, Math.round(Math.max(pXp, pStars) * 100)),
-        hint: `Niveau XP ${level}/15 ou ${totalStars}/65 ⭐`,
-      };
-    }
+  if (speciesId === 'red-panda') {
+    return { unlocked: true, percent: 100, hint: 'Compagnon de départ' };
   }
+
+  if (speciesId === 'kitten') {
+    const dailyTotal = state.dailyQuest?.totalCompleted ?? 0;
+    const percent = Math.min(99, Math.round((dailyTotal / 3) * 100));
+    return {
+      unlocked: false,
+      percent,
+      hint: `Quêtes du jour : ${dailyTotal}/3 terminées`,
+    };
+  }
+
+  if (speciesId === 'dragon') {
+    const litCount = state.adventure.litLighthouses.length;
+    const percent = Math.min(99, Math.round((litCount / ISLANDS_CATALOG.length) * 100));
+    return {
+      unlocked: false,
+      percent,
+      hint: `Phares allumés : ${litCount}/${ISLANDS_CATALOG.length}`,
+    };
+  }
+
+  const lighthouseIslandId = SPECIES_LIGHTHOUSE_ISLAND[speciesId];
+  if (lighthouseIslandId) {
+    const st = getIslandStatus(state, lighthouseIslandId);
+    if (!st.isAccessible) {
+      return {
+        unlocked: false,
+        percent: 0,
+        hint: st.missingReasons[0] ?? `Débloque ${st.island.name}`,
+      };
+    }
+    if (st.lighthouseUnlocked) {
+      return {
+        unlocked: false,
+        percent: 85,
+        hint: `Défi du Phare prêt sur ${st.island.shortName} !`,
+      };
+    }
+    const percent = Math.min(
+      80,
+      Math.round((st.chaptersReadyForLighthouse / st.island.moduleIds.length) * 80),
+    );
+    return {
+      unlocked: false,
+      percent,
+      hint: `Phare ${st.island.shortName} : ${st.chaptersReadyForLighthouse}/${st.island.moduleIds.length} chap. au Niv. 2 (⭐⭐)`,
+    };
+  }
+
+  return { unlocked: false, percent: 0, hint: 'Conditions en cours' };
 }
 
 export function applyAttemptWithRewards(
@@ -952,7 +935,6 @@ export function applyAttemptWithRewards(
   newBadges: BadgeId[];
   starGain: StarGainEvent | null;
   newSpecies: MascotSpeciesId[];
-  chestsOpened: ChestOpenedEvent[];
 } {
   const prevStars = getLevelMastery(state, moduleId, difficulty).stars;
   const afterStats = recordAttempt(state, moduleId, difficulty, isCorrect, options);
@@ -964,7 +946,7 @@ export function applyAttemptWithRewards(
 
   if (nextStars > prevStars) {
     for (let s = prevStars + 1; s <= nextStars; s += 1) {
-      const reward = STAR_REWARDS[s as 1 | 2 | 3];
+      const reward = getStarReward(difficulty, s as 1 | 2 | 3);
       starXpBonus += reward.xp;
       starBambooBonus += reward.bamboos;
     }
@@ -1003,20 +985,18 @@ export function applyAttemptWithRewards(
     },
   };
 
-  const chestRes = openEligibleChests(updatedState);
-  const newBadges = evaluateNewBadges(chestRes.state);
-  const { state: badgedState, badgeBambooBonus } = grantBadges(chestRes.state, newBadges);
+  const newBadges = evaluateNewBadges(updatedState);
+  const { state: badgedState, badgeBambooBonus } = grantBadges(updatedState, newBadges);
   const newSpecies = evaluateNewSpecies(badgedState);
   const finalState = grantSpecies(badgedState, newSpecies);
 
   return {
     state: finalState,
     xpDelta: xpDelta + starXpBonus,
-    bambooDelta: bambooDelta + starBambooBonus + chestRes.bambooBonus + badgeBambooBonus,
+    bambooDelta: bambooDelta + starBambooBonus + badgeBambooBonus,
     newBadges,
     starGain,
     newSpecies,
-    chestsOpened: chestRes.chestsOpened,
   };
 }
 
@@ -1031,7 +1011,6 @@ export function applySessionCompletionRewards(
   bambooBonus: number;
   newBadges: BadgeId[];
   newSpecies: MascotSpeciesId[];
-  chestsOpened: ChestOpenedEvent[];
   lighthouseOutcome?: LighthouseOutcome;
   dailyQuestOutcome?: DailyQuestOutcome;
 } {
@@ -1096,9 +1075,6 @@ export function applySessionCompletionRewards(
     bambooBonus += dqRes.outcome.bamboosBonus;
   }
 
-  const chestRes = openEligibleChests(updatedState);
-  updatedState = chestRes.state;
-
   const newBadges = evaluateNewBadges(updatedState);
   const { state: badgedState, badgeBambooBonus } = grantBadges(updatedState, newBadges);
   const newSpecies = evaluateNewSpecies(badgedState);
@@ -1107,10 +1083,9 @@ export function applySessionCompletionRewards(
   return {
     state: finalState,
     xpBonus,
-    bambooBonus: bambooBonus + chestRes.bambooBonus + badgeBambooBonus,
+    bambooBonus: bambooBonus + badgeBambooBonus,
     newBadges,
     newSpecies,
-    chestsOpened: chestRes.chestsOpened,
     ...(lighthouseOutcome ? { lighthouseOutcome } : {}),
     ...(dailyQuestOutcome ? { dailyQuestOutcome } : {}),
   };

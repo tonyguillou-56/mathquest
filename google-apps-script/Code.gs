@@ -1,5 +1,5 @@
 /**
- * MathQuest 5ème — Backend Google Drive & Authentification Classe (Google Apps Script)
+ * MathQuest Collège — Backend Google Drive & Authentification Classe (Google Apps Script)
  *
  * Ce script gère :
  * - Un fichier isolé `_sync/_auth.json` contenant les empreintes salées SHA-256 des codes PIN (6 chiffres)
@@ -52,7 +52,7 @@ function jsonResponse(payload) {
 function doGet() {
   return jsonResponse({
     ok: true,
-    service: 'MathQuest 5eme Drive Sync & Auth',
+    service: 'MathQuest College Drive Sync & Auth',
     authEnabled: true,
     allowSelfSignup: ALLOW_SELF_SIGNUP,
   });

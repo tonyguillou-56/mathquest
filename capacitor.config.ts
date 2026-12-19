@@ -1,8 +1,8 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'fr.mathquest.cinquieme',
-  appName: 'MathQuest 5ème',
+  appId: 'fr.mathquest.college',
+  appName: 'MathQuest Collège',
   webDir: 'dist',
   server: {
     androidScheme: 'https',

@@ -21,7 +21,7 @@ export const anglesParallelismeModule: MathModule = {
   title: 'Angles & Parallélisme',
   shortDescription:
     'Angles aigus/obtus, alternes-internes, correspondants, calculs et preuve de parallélisme.',
-  level: '5ème',
+  level: 'Collège',
   domain: 'espace-geometrie',
   modeSectionLabel: 'Thème travaillé',
   modes: Object.entries(MODE_LABELS).map(([id, label]) => ({

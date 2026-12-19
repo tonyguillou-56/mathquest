@@ -39,7 +39,7 @@ describe('userMarkdown', () => {
       totalCompleted: 1,
     };
 
-    for (let i = 0; i < 15; i += 1) {
+    for (let i = 0; i < 5; i += 1) {
       state = recordAttempt(state, 'vocab-operations', 1, true, {
         mode: 'mixed',
         skillTag: i % 2 === 0 ? 'somme' : 'produit',
@@ -123,24 +123,24 @@ describe('userMarkdown', () => {
     expect(md).toContain('compagnon_actif: "kitten"');
     expect(md).toContain('compagnon_nom: "Plume"');
     expect(md).toContain('compagnons_debloques: 2');
-    expect(md).toContain('etoiles_total: 2');
-    expect(md).toContain('etoiles_max: 126');
+    expect(md).toContain('etoiles_total: 1');
+    expect(md).toContain('etoiles_max: 84');
     expect(md).toContain('iles_debloquees: 1');
     expect(md).toContain('quetes_quotidiennes: 1');
     expect(md).toContain('phares_allumes: 0');
-    expect(md).toContain('coffres_ouverts: 0');
+    expect(md).not.toContain('coffres_ouverts');
     expect(md).toContain('quete_statut: "En cours"');
-    expect(md).toContain('**Étoiles :** 2 / 126 ⭐');
-    expect(md).toContain('**Aventure :** 1 / 6 îles débloquées • 0 / 6 phares allumés • 0 / 6 coffres ouverts');
+    expect(md).toContain('**Étoiles :** 1 / 84 ⭐');
+    expect(md).toContain('**Aventure :** 1 / 6 îles débloquées • 0 / 6 phares allumés');
     expect(md).toContain('**Quête des 6 Phares :** 0 / 6 phares allumés');
     expect(md).toContain('## Avancement dans l’Archipel');
-    expect(md).toContain('| 1 — Atoll des Bambous (Bases du calcul) | Départ | Débloquée | 2/27 ⭐ | Éteint | Fermé (2/21 ⭐) |');
+    expect(md).toContain('| 1 — Atoll des Bambous (Bases du calcul) | Départ | Débloquée | 1/18 ⭐ | Éteint |');
     expect(md).toContain('## Compagnons débloqués');
     expect(md).toContain('**Plume** — Chaton curieux *(actif)*');
     expect(md).toContain('**Mochi** — Panda roux');
-    expect(md).toContain('## Maîtrise par chapitre (5ème)');
-    expect(md).toContain('⭐⭐☆ (100 % • 15 q.)');
-    expect(md).toContain('2/9 ⭐');
+    expect(md).toContain('## Maîtrise par chapitre (Collège)');
+    expect(md).toContain('⭐ (100 % • 5 q.)');
+    expect(md).toContain('1/6 ⭐');
     for (const mod of ACTIVE_MODULES) {
       expect(md).toContain(`| ${mod.title} |`);
     }

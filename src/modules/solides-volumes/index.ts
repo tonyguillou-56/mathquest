@@ -21,7 +21,7 @@ export const solidesVolumesModule: MathModule = {
   title: 'Solides, Patrons, Disque & Volumes',
   shortDescription:
     'Empilements de cubes, patrons, aire du disque et volumes (cube, pavé, prisme, cylindre).',
-  level: '5ème',
+  level: 'Collège',
   domain: 'espace-geometrie',
   modeSectionLabel: 'Thème travaillé',
   modes: Object.entries(MODE_LABELS).map(([id, label]) => ({

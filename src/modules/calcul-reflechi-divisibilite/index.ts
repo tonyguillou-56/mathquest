@@ -58,7 +58,7 @@ export const calculReflechiDivisibiliteModule: MathModule = {
   title: 'Calcul réfléchi, Division décimale & Divisibilité',
   shortDescription:
     'Distributivité numérique, division par un décimal, ordre de grandeur et critères de divisibilité (2, 3, 5, 9, 10).',
-  level: '5ème',
+  level: 'Collège',
   domain: 'nombres-calculs',
   defaultMode: 'mixed',
   modeSectionLabel: '2. Domaine d’entraînement',

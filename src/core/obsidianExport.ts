@@ -70,7 +70,7 @@ export function buildObsidianMarkdown(summary: SessionSummary, studentName: stri
     `date: ${dateOnly}`,
     'type: suivi-maths',
     `eleve: ${escapeYamlString(cleanStudent)}`,
-    'niveau: 5eme',
+    'niveau: college',
     `module: ${summary.moduleId}`,
     `module_titre: ${escapeYamlString(summary.moduleTitle)}`,
     `difficulte: ${summary.difficulty}`,
@@ -81,7 +81,7 @@ export function buildObsidianMarkdown(summary: SessionSummary, studentName: stri
     `meilleure_serie: ${summary.bestStreakInSession}`,
     'tags:',
     '  - maths',
-    '  - 5eme',
+    '  - college',
     `  - ${summary.moduleId}`,
     '---',
     '',
@@ -152,7 +152,7 @@ export async function shareObsidianReport(filename: string, markdown: string): P
     if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
       await navigator.share({
         title: `Suivi Maths — ${filename}`,
-        text: 'Rapport de session MathQuest 5ème pour Obsidian',
+        text: 'Rapport de session MathQuest Collège pour Obsidian',
         files: [file],
       });
       return true;

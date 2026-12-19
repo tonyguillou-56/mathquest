@@ -26,7 +26,6 @@ import { getModuleMemo } from '../core/moduleMemos';
 import { BADGE_CATALOG, SPECIES_CATALOG } from '../core/progression';
 import { getModuleById } from '../core/registry';
 import {
-  playChestOpened,
   playCorrect,
   playIncorrect,
   playLevelUp,
@@ -38,7 +37,6 @@ import {
 import type {
   BadgeId,
   CascadeAnswer,
-  ChestOpenedEvent,
   Difficulty,
   Exercise,
   IslandId,
@@ -60,7 +58,6 @@ export interface AttemptRewardFeedback {
   newBadges: BadgeId[];
   starGain: StarGainEvent | null;
   newSpecies?: MascotSpeciesId[];
-  chestsOpened?: ChestOpenedEvent[];
   leveledUp?: boolean;
 }
 
@@ -90,7 +87,6 @@ interface ExerciseScreenProps {
       newBadges: BadgeId[];
       starsGained: StarGainEvent[];
       newSpecies: MascotSpeciesId[];
-      chestsOpened: ChestOpenedEvent[];
     },
   ) => void;
   onAbort: () => void;
@@ -164,7 +160,6 @@ export function ExerciseScreen({
   const [sessionNewBadges, setSessionNewBadges] = useState<BadgeId[]>([]);
   const [sessionStarsGained, setSessionStarsGained] = useState<StarGainEvent[]>([]);
   const [sessionNewSpecies, setSessionNewSpecies] = useState<MascotSpeciesId[]>([]);
-  const [sessionChestsOpened, setSessionChestsOpened] = useState<ChestOpenedEvent[]>([]);
   const [attempts, setAttempts] = useState<SessionAttempt[]>([]);
   const [sessionStreak, setSessionStreak] = useState(0);
   const [bestSessionStreak, setBestSessionStreak] = useState(0);
@@ -238,9 +233,7 @@ export function ExerciseScreen({
     setSessionBamboosEarned((prev) => prev + reward.bambooDelta);
 
     if (result.isCorrect) {
-      if (reward.chestsOpened && reward.chestsOpened.length > 0) {
-        playChestOpened(soundEnabled);
-      } else if (reward.starGain) {
+      if (reward.starGain) {
         playStarEarned(soundEnabled, reward.starGain.newStars);
       } else if (reward.leveledUp) {
         playLevelUp(soundEnabled);
@@ -284,20 +277,6 @@ export function ExerciseScreen({
         disableForReducedMotion: true,
       });
     }
-    if (reward.chestsOpened && reward.chestsOpened.length > 0) {
-      setSessionChestsOpened((prev) => {
-        const seen = new Set(prev.map((c) => c.islandId));
-        const additions = reward.chestsOpened!.filter((c) => !seen.has(c.islandId));
-        return [...prev, ...additions];
-      });
-      confetti({
-        particleCount: 80,
-        spread: 80,
-        origin: { y: 0.7 },
-        colors: ['#f59e0b', '#10b981', '#fde047'],
-        disableForReducedMotion: true,
-      });
-    }
     if (reward.starGain) {
       setSessionStarsGained((prev) => [...prev, reward.starGain!]);
       confetti({
@@ -319,7 +298,6 @@ export function ExerciseScreen({
         newBadges: sessionNewBadges,
         starsGained: sessionStarsGained,
         newSpecies: sessionNewSpecies,
-        chestsOpened: sessionChestsOpened,
       });
       return;
     }
@@ -507,7 +485,6 @@ export function ExerciseScreen({
                 newBadges: sessionNewBadges,
                 starsGained: sessionStarsGained,
                 newSpecies: sessionNewSpecies,
-                chestsOpened: sessionChestsOpened,
               })
             }
             disabled={attempts.length === 0}
@@ -797,23 +774,20 @@ export function ExerciseScreen({
                   )}
                   {lastReward.starGain && (
                     <span className="rounded-full border border-amber-300 bg-amber-100 px-3 py-0.5 text-xs font-extrabold text-amber-900 shadow-xs dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200">
-                      {lastReward.starGain.newStars === 3
-                        ? '⭐⭐⭐ Maîtrise experte !'
-                        : lastReward.starGain.newStars === 2
-                          ? '⭐⭐ Niveau validé !'
-                          : '⭐ Découverte !'}{' '}
+                      {lastReward.starGain.difficulty === 1
+                        ? '⭐ Niveau 1 validé !'
+                        : lastReward.starGain.difficulty === 2
+                          ? lastReward.starGain.newStars === 2
+                            ? '⭐⭐ Niveau 2 validé !'
+                            : '⭐ Niveau 3 ouvert !'
+                          : lastReward.starGain.newStars === 3
+                            ? '⭐⭐⭐ Maîtrise experte !'
+                            : lastReward.starGain.newStars === 2
+                              ? '⭐⭐ Niveau 3 validé !'
+                              : '⭐ Découverte N3 !'}{' '}
                       (+{lastReward.starGain.bambooBonus} 🎋)
                     </span>
                   )}
-                  {lastReward.chestsOpened &&
-                    lastReward.chestsOpened.map((chest) => (
-                      <span
-                        key={chest.islandId}
-                        className="rounded-full border border-emerald-300 bg-emerald-100 px-3 py-0.5 text-xs font-extrabold text-emerald-900 dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-200"
-                      >
-                        🧰 Coffre ouvert : {chest.islandName} (+{chest.bamboos} 🎋) !
-                      </span>
-                    ))}
                   {lastReward.newSpecies &&
                     lastReward.newSpecies.map((spId) => {
                       const sp = SPECIES_CATALOG.find((s) => s.id === spId);

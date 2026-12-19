@@ -47,7 +47,7 @@ export const fractionsComparaisonsModule: MathModule = {
   title: 'Fractions & Proportions',
   shortDescription:
     'Simplifier, comparer, additionner des fractions et résoudre des problèmes de proportion.',
-  level: '5ème',
+  level: 'Collège',
   domain: 'nombres-calculs',
   defaultMode: 'mixed',
   modeSectionLabel: '2. Domaine d’entraînement',

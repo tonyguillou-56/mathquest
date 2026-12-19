@@ -57,7 +57,7 @@ export const puissancesCalculLitteralModule: MathModule = {
   title: 'Carrés, Cubes & Calcul littéral',
   shortDescription:
     'Carrés de 0 à 12, cube de 10, motifs, formules, substitution, tests d’égalité, k(a ± b) et premières équations.',
-  level: '5ème',
+  level: 'Collège',
   domain: 'nombres-calculs',
   defaultMode: 'mixed',
   modeSectionLabel: '2. Domaine d’entraînement',

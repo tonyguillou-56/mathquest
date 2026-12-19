@@ -196,7 +196,7 @@ export const vocabOperationsModule: MathModule = {
   title: 'Vocabulaire & Natures de calcul',
   shortDescription:
     'Traduire des phrases en expressions mathématiques (somme, différence, produit, quotient) et inversement.',
-  level: '5ème',
+  level: 'Collège',
   domain: 'nombres-calculs',
   defaultMode: 'mixed',
   modeSectionLabel: '2. Sens de l’exercice',

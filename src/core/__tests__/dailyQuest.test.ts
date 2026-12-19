@@ -55,8 +55,8 @@ describe('dailyQuest (Quête Quotidienne & Révision Adaptative)', () => {
 
   it('priorise les erreurs récentes de sessionHistory et les niveaux proches d’une étoile', () => {
     let state = createDefaultState();
-    // Rendre priorites-operatoires N1 proche de 1 étoile (6 réussites)
-    for (let i = 0; i < 6; i += 1) {
+    // Rendre priorites-operatoires N1 proche de 1 étoile (3 réussites sur 5)
+    for (let i = 0; i < 3; i += 1) {
       state = recordAttempt(state, 'priorites-operatoires', 1, true, {
         mode: 'mixed',
         skillTag: 'priorites-n1-cascade',

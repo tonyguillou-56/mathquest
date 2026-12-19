@@ -37,8 +37,8 @@ describe('stateMerge', () => {
     local.progression.unlockedAccessories = ['none', 'glasses'];
     local.progression.unlockedSpecies = ['red-panda', 'kitten'];
     local.adventure.litLighthouses = ['island-1'];
-    // 15 réussites sur vocab-operations niveau 1 -> 2 étoiles en local
-    for (let i = 0; i < 15; i += 1) {
+    // 5 réussites sur vocab-operations niveau 1 -> 1 étoile max en local
+    for (let i = 0; i < 5; i += 1) {
       local = recordAttempt(local, 'vocab-operations', 1, true, {
         mode: 'mixed',
         skillTag: i % 2 === 0 ? 'a' : 'b',
@@ -59,9 +59,9 @@ describe('stateMerge', () => {
     remote.progression.unlockedSpecies = ['red-panda', 'giant-panda'];
     remote.adventure.openedChests = ['island-1'];
 
-    // 10 réussites sur angles-parallelisme niveau 1 -> 1 étoile côté distant
+    // 10 réussites sur angles-parallelisme niveau 2 -> 2 étoiles côté distant
     for (let i = 0; i < 10; i += 1) {
-      remote = recordAttempt(remote, 'angles-parallelisme', 1, true, {
+      remote = recordAttempt(remote, 'angles-parallelisme', 2, true, {
         mode: 'mixed',
         skillTag: 'angles',
       });
@@ -73,12 +73,12 @@ describe('stateMerge', () => {
     expect(merged.progression.xp).toBe(510);
     expect(merged.stats.bestStreak).toBe(18);
     expect(merged.progression.sessionsCompleted).toBe(6);
-    expect(merged.stats.totalAnswered).toBe(15);
-    expect(merged.stats.totalCorrect).toBe(15);
+    expect(merged.stats.totalAnswered).toBe(10);
+    expect(merged.stats.totalCorrect).toBe(10);
 
-    // Étoiles conservées sur les deux chapitres distincts
-    expect(merged.stats.moduleMastery['vocab-operations']?.[1].starsEarned).toBe(2);
-    expect(merged.stats.moduleMastery['angles-parallelisme']?.[1].starsEarned).toBe(1);
+    // Étoiles conservées et bornées selon la pyramide 1+2+3
+    expect(merged.stats.moduleMastery['vocab-operations']?.[1].starsEarned).toBe(1);
+    expect(merged.stats.moduleMastery['angles-parallelisme']?.[2].starsEarned).toBe(2);
 
     // Unions sans doublons + date la plus ancienne pour les badges
     expect(merged.progression.unlockedBadges).toEqual({

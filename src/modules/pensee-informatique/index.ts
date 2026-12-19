@@ -32,7 +32,7 @@ export const penseeInformatiqueModule: MathModule = {
   title: 'Blocs, Formules & Boucles Répéter',
   shortDescription:
     'Séquences d’instructions par blocs, entrées/sorties, traduction en formule et boucles inconditionnelles.',
-  level: '5ème',
+  level: 'Collège',
   domain: 'pensee-informatique',
   defaultMode: 'mixed',
   modeSectionLabel: '2. Domaine d’entraînement',

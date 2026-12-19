@@ -68,7 +68,7 @@ export const prioritesOperatoiresModule: MathModule = {
   title: 'Priorités opératoires & Calcul pas à pas',
   shortDescription:
     'Enchaînements d’opérations, calcul en cascade, programmes de calcul et parenthèses imbriquées.',
-  level: '5ème',
+  level: 'Collège',
   domain: 'nombres-calculs',
   defaultMode: 'mixed',
   modeSectionLabel: '2. Type d’exercice',

@@ -22,22 +22,54 @@ import type {
 } from './types';
 import {
   DEFAULT_MASCOT_NAMES,
-  getLevelInfo,
   ISLAND_IDS,
-  ISLAND_MODULE_GROUPS,
 } from './xpCurve';
 
 export const LEGACY_STORAGE_KEY = 'mathquest-5eme-v1';
 const STORAGE_KEY = LEGACY_STORAGE_KEY;
 export const MASTERY_WINDOW = 15;
 export const MASTERY_TARGET_COUNT = 15;
+export const LEVEL_TARGET_COUNTS: Record<Difficulty, number> = {
+  1: 5,
+  2: 10,
+  3: 15,
+};
 const MAX_SESSION_HISTORY = 60;
+
+export function getMaxStarsForDifficulty(difficulty: Difficulty): 1 | 2 | 3 {
+  return difficulty;
+}
 
 export const STAR_REWARDS: Record<1 | 2 | 3, { xp: number; bamboos: number }> = {
   1: { xp: 15, bamboos: 2 },
   2: { xp: 30, bamboos: 4 },
   3: { xp: 50, bamboos: 6 },
 };
+
+export const STAR_REWARDS_BY_DIFFICULTY: Record<
+  Difficulty,
+  Partial<Record<1 | 2 | 3, { xp: number; bamboos: number }>>
+> = {
+  1: {
+    1: { xp: 15, bamboos: 2 },
+  },
+  2: {
+    1: { xp: 20, bamboos: 3 },
+    2: { xp: 35, bamboos: 4 },
+  },
+  3: {
+    1: { xp: 25, bamboos: 3 },
+    2: { xp: 40, bamboos: 5 },
+    3: { xp: 60, bamboos: 8 },
+  },
+};
+
+export function getStarReward(
+  difficulty: Difficulty,
+  starTier: 1 | 2 | 3,
+): { xp: number; bamboos: number } {
+  return STAR_REWARDS_BY_DIFFICULTY[difficulty][starTier] ?? STAR_REWARDS[starTier];
+}
 
 const VALID_PALETTES = new Set<ColorPaletteId>([
   'peche-panda',
@@ -240,37 +272,62 @@ export function getMinSkillsForThreeStars(moduleId: string): number {
 export function computeEarnedStars(
   record: LevelMasteryRecord,
   moduleId: string,
+  difficulty: Difficulty = 3,
 ): StarCount {
-  const recentLen = record.recentWindow.length;
-  const recentWins = record.recentWindow.filter(Boolean).length;
+  const maxStars = getMaxStarsForDifficulty(difficulty);
+  const windowSize = LEVEL_TARGET_COUNTS[difficulty];
+  const recent = record.recentWindow.slice(-windowSize);
+  const recentLen = recent.length;
+  const recentWins = recent.filter(Boolean).length;
   const minSkills3 = getMinSkillsForThreeStars(moduleId);
 
   let computed: StarCount = 0;
 
-  if (
-    record.totalAnswered >= 20 &&
-    recentLen >= MASTERY_TARGET_COUNT &&
-    recentWins * 100 >= 90 * recentLen &&
-    record.mixedAnswered >= 10 &&
-    record.skillsMastered.length >= minSkills3
-  ) {
-    computed = 3;
-  } else if (
-    record.totalAnswered >= MASTERY_TARGET_COUNT &&
-    recentLen >= MASTERY_TARGET_COUNT &&
-    recentWins * 100 >= 80 * recentLen &&
-    (record.mixedAnswered >= 5 || record.skillsMastered.length >= 2)
-  ) {
-    computed = 2;
-  } else if (
-    record.totalCorrect >= 8 &&
-    recentLen > 0 &&
-    recentWins * 100 >= 60 * recentLen
-  ) {
-    computed = 1;
+  if (difficulty === 1) {
+    if (record.totalCorrect >= 5 && recentLen > 0 && recentWins * 100 >= 75 * recentLen) {
+      computed = 1;
+    }
+  } else if (difficulty === 2) {
+    if (
+      record.totalAnswered >= 10 &&
+      recentLen >= 10 &&
+      recentWins * 100 >= 80 * recentLen &&
+      (record.mixedAnswered >= 4 || record.skillsMastered.length >= 2)
+    ) {
+      computed = 2;
+    } else if (
+      record.totalCorrect >= 5 &&
+      recentLen > 0 &&
+      recentWins * 100 >= 70 * recentLen
+    ) {
+      computed = 1;
+    }
+  } else {
+    if (
+      record.totalAnswered >= 15 &&
+      recentLen >= 15 &&
+      recentWins * 100 >= 90 * recentLen &&
+      record.mixedAnswered >= 8 &&
+      record.skillsMastered.length >= minSkills3
+    ) {
+      computed = 3;
+    } else if (
+      record.totalAnswered >= 10 &&
+      recentLen >= 10 &&
+      recentWins * 100 >= 80 * recentLen &&
+      (record.mixedAnswered >= 4 || record.skillsMastered.length >= 2)
+    ) {
+      computed = 2;
+    } else if (
+      record.totalCorrect >= 5 &&
+      recentLen > 0 &&
+      recentWins * 100 >= 70 * recentLen
+    ) {
+      computed = 1;
+    }
   }
 
-  return Math.max(record.starsEarned, computed) as StarCount;
+  return Math.min(maxStars, Math.max(record.starsEarned, computed)) as StarCount;
 }
 
 function sanitizeStringList(value: unknown, maxLen = 64): string[] {
@@ -285,7 +342,11 @@ function sanitizeStringList(value: unknown, maxLen = 64): string[] {
   return Array.from(seen);
 }
 
-function sanitizeLevelMastery(value: unknown, moduleId: string): LevelMasteryRecord {
+function sanitizeLevelMastery(
+  value: unknown,
+  moduleId: string,
+  difficulty: Difficulty,
+): LevelMasteryRecord {
   // Migration douce depuis l'ancien format boolean[]
   if (Array.isArray(value)) {
     const allBools = value.filter((item): item is boolean => typeof item === 'boolean');
@@ -303,7 +364,7 @@ function sanitizeLevelMastery(value: unknown, moduleId: string): LevelMasteryRec
     };
     return {
       ...migrated,
-      starsEarned: computeEarnedStars(migrated, moduleId),
+      starsEarned: computeEarnedStars(migrated, moduleId, difficulty),
     };
   }
 
@@ -361,7 +422,7 @@ function sanitizeLevelMastery(value: unknown, moduleId: string): LevelMasteryRec
 
   return {
     ...sanitized,
-    starsEarned: computeEarnedStars(sanitized, moduleId),
+    starsEarned: computeEarnedStars(sanitized, moduleId, difficulty),
   };
 }
 
@@ -554,9 +615,9 @@ export function sanitizeAppState(rawInput: unknown): AppState {
     if (levels && typeof levels === 'object') {
       const rec = levels as Partial<Record<Difficulty, unknown>>;
       sanitizedMastery[moduleId] = {
-        1: sanitizeLevelMastery(rec[1], moduleId),
-        2: sanitizeLevelMastery(rec[2], moduleId),
-        3: sanitizeLevelMastery(rec[3], moduleId),
+        1: sanitizeLevelMastery(rec[1], moduleId, 1),
+        2: sanitizeLevelMastery(rec[2], moduleId, 2),
+        3: sanitizeLevelMastery(rec[3], moduleId, 3),
       };
     }
   }
@@ -745,7 +806,7 @@ export function recordAttempt(
 
   const nextRecord: LevelMasteryRecord = {
     ...draftRecord,
-    starsEarned: computeEarnedStars(draftRecord, moduleId),
+    starsEarned: computeEarnedStars(draftRecord, moduleId, difficulty),
   };
 
   return {
@@ -772,69 +833,91 @@ export interface LevelMasteryInfo {
   count: number;
   recentWins: number;
   recentCount: number;
+  targetCount: number;
   totalCorrect: number;
   mixedAnswered: number;
   skillsMasteredCount: number;
   minSkillsForThreeStars: number;
   stars: StarCount;
+  maxStars: 1 | 2 | 3;
   status: 'nouveau' | 'en-progres' | 'maitrise';
   nextGoalHint: string;
 }
 
 function buildNextGoalHint(
   record: LevelMasteryRecord,
+  difficulty: Difficulty,
   stars: StarCount,
+  maxStars: 1 | 2 | 3,
   recentWins: number,
   recentLen: number,
   minSkills3: number,
 ): string {
-  if (stars === 0) {
-    if (record.totalAnswered === 0) {
-      return '8 bonnes réponses (≥ 60 %) pour ⭐';
+  if (difficulty === 1) {
+    if (stars >= 1) {
+      return 'Niveau 1 complété ! Passe au Niveau 2.';
     }
-    const remCorrect = Math.max(0, 8 - record.totalCorrect);
-    const accOk = recentLen > 0 && recentWins * 100 >= 60 * recentLen;
+    if (record.totalAnswered === 0) {
+      return '5 bonnes réponses (≥ 75 %) pour ⭐ et ouvrir le Niveau 2';
+    }
+    const remCorrect = Math.max(0, 5 - record.totalCorrect);
+    const accOk = recentLen > 0 && recentWins * 100 >= 75 * recentLen;
     if (remCorrect > 0 && !accOk) {
-      return `Encore ${remCorrect} bonne${remCorrect > 1 ? 's' : ''} réponse${remCorrect > 1 ? 's' : ''} et ≥ 60 % pour ⭐`;
+      return `Encore ${remCorrect} bonne${remCorrect > 1 ? 's' : ''} réponse${remCorrect > 1 ? 's' : ''} et ≥ 75 % pour ⭐`;
     }
     if (remCorrect > 0) {
       return `Encore ${remCorrect} bonne${remCorrect > 1 ? 's' : ''} réponse${remCorrect > 1 ? 's' : ''} pour ⭐`;
     }
-    return 'Atteins 60 % de réussite récente pour ⭐';
+    return 'Atteins 75 % de réussite récente pour ⭐';
   }
 
-  if (stars === 1) {
+  if (stars === 0) {
+    if (record.totalAnswered === 0) {
+      return difficulty === 2
+        ? '5 bonnes réponses (≥ 70 %) pour ⭐ et ouvrir le Niveau 3'
+        : '5 bonnes réponses (≥ 70 %) pour ⭐';
+    }
+    const remCorrect = Math.max(0, 5 - record.totalCorrect);
+    const accOk = recentLen > 0 && recentWins * 100 >= 70 * recentLen;
+    if (remCorrect > 0 && !accOk) {
+      return `Encore ${remCorrect} bonne${remCorrect > 1 ? 's' : ''} réponse${remCorrect > 1 ? 's' : ''} et ≥ 70 % pour ⭐`;
+    }
+    if (remCorrect > 0) {
+      return `Encore ${remCorrect} bonne${remCorrect > 1 ? 's' : ''} réponse${remCorrect > 1 ? 's' : ''} pour ⭐`;
+    }
+    return 'Atteins 70 % de réussite récente pour ⭐';
+  }
+
+  if (stars === 1 && maxStars >= 2) {
     const missing: string[] = [];
-    const remQ = Math.max(0, MASTERY_TARGET_COUNT - record.totalAnswered);
+    const remQ = Math.max(0, 10 - record.totalAnswered);
     if (remQ > 0) {
-      missing.push(`${remQ} q. (${record.totalAnswered}/${MASTERY_TARGET_COUNT})`);
+      missing.push(`${remQ} q. (${record.totalAnswered}/10)`);
     }
-    const accOk =
-      recentLen >= MASTERY_TARGET_COUNT && recentWins * 100 >= 80 * recentLen;
+    const accOk = recentLen >= 10 && recentWins * 100 >= 80 * recentLen;
     if (!accOk) {
-      missing.push('≥ 80 % sur 15 q.');
+      missing.push('≥ 80 % sur 10 q.');
     }
-    const diversityOk = record.mixedAnswered >= 5 || record.skillsMastered.length >= 2;
+    const diversityOk = record.mixedAnswered >= 4 || record.skillsMastered.length >= 2;
     if (!diversityOk) {
-      missing.push('5 q. en mode Mixte (ou 2 notions)');
+      missing.push('4 q. en Mixte (ou 2 notions)');
     }
     return missing.length > 0
       ? `Pour ⭐⭐ : ${missing.join(' + ')}`
       : 'Continue ainsi pour décrocher ⭐⭐ !';
   }
 
-  if (stars === 2) {
+  if (stars === 2 && maxStars >= 3) {
     const missing: string[] = [];
-    const remQ = Math.max(0, 20 - record.totalAnswered);
+    const remQ = Math.max(0, 15 - record.totalAnswered);
     if (remQ > 0) {
-      missing.push(`${remQ} q. (${record.totalAnswered}/20)`);
+      missing.push(`${remQ} q. (${record.totalAnswered}/15)`);
     }
-    const accOk =
-      recentLen >= MASTERY_TARGET_COUNT && recentWins * 100 >= 90 * recentLen;
+    const accOk = recentLen >= 15 && recentWins * 100 >= 90 * recentLen;
     if (!accOk) {
       missing.push('≥ 90 % sur 15 q.');
     }
-    const remMixed = Math.max(0, 10 - record.mixedAnswered);
+    const remMixed = Math.max(0, 8 - record.mixedAnswered);
     if (remMixed > 0) {
       missing.push(`${remMixed} q. en Mixte`);
     }
@@ -849,7 +932,9 @@ function buildNextGoalHint(
       : 'Prêt pour ⭐⭐⭐ !';
   }
 
-  return 'Maîtrise experte atteinte !';
+  return difficulty === 2
+    ? 'Niveau 2 validé (⭐⭐) ! Requis pour le Phare.'
+    : 'Maîtrise experte atteinte !';
 }
 
 export function getLevelMastery(
@@ -860,9 +945,12 @@ export function getLevelMastery(
   const record =
     state.stats.moduleMastery[moduleId]?.[difficulty] ?? createEmptyLevelMastery();
   const minSkills3 = getMinSkillsForThreeStars(moduleId);
-  const recentLen = record.recentWindow.length;
-  const recentWins = record.recentWindow.filter(Boolean).length;
-  const stars = computeEarnedStars(record, moduleId);
+  const maxStars = getMaxStarsForDifficulty(difficulty);
+  const targetCount = LEVEL_TARGET_COUNTS[difficulty];
+  const recent = record.recentWindow.slice(-targetCount);
+  const recentLen = recent.length;
+  const recentWins = recent.filter(Boolean).length;
+  const stars = computeEarnedStars(record, moduleId, difficulty);
 
   if (record.totalAnswered === 0) {
     return {
@@ -871,24 +959,25 @@ export function getLevelMastery(
       count: 0,
       recentWins: 0,
       recentCount: 0,
+      targetCount,
       totalCorrect: 0,
       mixedAnswered: 0,
       skillsMasteredCount: 0,
       minSkillsForThreeStars: minSkills3,
       stars: 0,
+      maxStars,
       status: 'nouveau',
-      nextGoalHint: buildNextGoalHint(record, 0, 0, 0, minSkills3),
+      nextGoalHint: buildNextGoalHint(record, difficulty, 0, maxStars, 0, 0, minSkills3),
     };
   }
 
-  const percent = Math.min(
-    100,
-    Math.round((recentWins / MASTERY_TARGET_COUNT) * 100),
-  );
+  const percent = Math.min(100, Math.round((recentWins / targetCount) * 100));
   const recentAccuracy =
     recentLen > 0 ? Math.round((recentWins / recentLen) * 100) : null;
   const status: LevelMasteryInfo['status'] =
-    stars >= 2 ? 'maitrise' : 'en-progres';
+    (difficulty === 1 && stars >= 1) || (difficulty >= 2 && stars >= 2)
+      ? 'maitrise'
+      : 'en-progres';
 
   return {
     percent,
@@ -896,13 +985,23 @@ export function getLevelMastery(
     count: record.totalAnswered,
     recentWins,
     recentCount: recentLen,
+    targetCount,
     totalCorrect: record.totalCorrect,
     mixedAnswered: record.mixedAnswered,
     skillsMasteredCount: record.skillsMastered.length,
     minSkillsForThreeStars: minSkills3,
     stars,
+    maxStars,
     status,
-    nextGoalHint: buildNextGoalHint(record, stars, recentWins, recentLen, minSkills3),
+    nextGoalHint: buildNextGoalHint(
+      record,
+      difficulty,
+      stars,
+      maxStars,
+      recentWins,
+      recentLen,
+      minSkills3,
+    ),
   };
 }
 
@@ -939,27 +1038,17 @@ export function getIslandStars(state: AppState, moduleIds: readonly string[]): n
 }
 
 export function computeEligibleSpecies(state: AppState): MascotSpeciesId[] {
-  const level = getLevelInfo(state.progression.xp).level;
-  const totalStars = getTotalStars(state).earned;
-  const island1Stars = getIslandStars(state, ISLAND_MODULE_GROUPS.island1);
-  const island2nStars = getIslandStars(state, ISLAND_MODULE_GROUPS.island2n);
-  const island2sStars = getIslandStars(state, ISLAND_MODULE_GROUPS.island2s);
-  const island3nStars = getIslandStars(state, ISLAND_MODULE_GROUPS.island3n);
-  const island3sStars = getIslandStars(state, ISLAND_MODULE_GROUPS.island3s);
+  const lit = new Set(state.adventure.litLighthouses);
+  const dailyTotal = state.dailyQuest?.totalCompleted ?? 0;
 
   const eligible: MascotSpeciesId[] = ['red-panda'];
-  if (level >= 3) eligible.push('kitten');
-  if (island1Stars >= 8) eligible.push('giant-panda', 'wolf');
-  if (totalStars >= 20 && island2nStars >= 6) eligible.push('arctic-fox');
-  if (totalStars >= 20 && island2sStars >= 6) eligible.push('owl');
-  if (
-    totalStars >= 45 &&
-    island2nStars + island3nStars >= 12 &&
-    island2sStars + island3sStars >= 12
-  ) {
-    eligible.push('raccoon');
-  }
-  if (level >= 15 || totalStars >= 65) eligible.push('dragon');
+  if (dailyTotal >= 3) eligible.push('kitten');
+  if (lit.has('island-1')) eligible.push('giant-panda');
+  if (lit.has('island-2n')) eligible.push('arctic-fox');
+  if (lit.has('island-2s')) eligible.push('wolf');
+  if (lit.has('island-3n')) eligible.push('raccoon');
+  if (lit.has('island-3s')) eligible.push('owl');
+  if (ISLAND_IDS.every((id) => lit.has(id))) eligible.push('dragon');
 
   return eligible;
 }
@@ -968,14 +1057,14 @@ export function isModuleValidated(state: AppState, moduleId: string): boolean {
   const l1 = getLevelMastery(state, moduleId, 1).stars;
   const l2 = getLevelMastery(state, moduleId, 2).stars;
   const { earned } = getModuleStars(state, moduleId);
-  return (l1 >= 2 && l2 >= 2) || earned >= 5;
+  return (l1 >= 1 && l2 >= 2) || earned >= 4;
 }
 
 export function isModuleMastered(state: AppState, moduleId: string): boolean {
   const l1 = getLevelMastery(state, moduleId, 1).stars;
   const l2 = getLevelMastery(state, moduleId, 2).stars;
   const l3 = getLevelMastery(state, moduleId, 3).stars;
-  return l1 >= 2 && l2 >= 2 && l3 >= 2;
+  return l1 >= 1 && l2 >= 2 && l3 >= 2;
 }
 
 export function getModuleOverallMastery(state: AppState, moduleId: string): number {
@@ -983,7 +1072,7 @@ export function getModuleOverallMastery(state: AppState, moduleId: string): numb
   let sum = 0;
   for (const lvl of levels) {
     const info = getLevelMastery(state, moduleId, lvl);
-    sum += Math.max(info.percent ?? 0, Math.round((info.stars / 3) * 100));
+    sum += Math.max(info.percent ?? 0, Math.round((info.stars / info.maxStars) * 100));
   }
   return Math.round(sum / levels.length);
 }

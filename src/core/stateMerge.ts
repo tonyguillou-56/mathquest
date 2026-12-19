@@ -30,6 +30,7 @@ function mergeLevelMastery(
   localRec: LevelMasteryRecord | undefined,
   remoteRec: LevelMasteryRecord | undefined,
   moduleId: string,
+  difficulty: Difficulty,
   preferRemote: boolean,
 ): LevelMasteryRecord {
   const loc = localRec ?? createEmptyLevelMastery();
@@ -71,7 +72,7 @@ function mergeLevelMastery(
 
   return {
     ...draft,
-    starsEarned: computeEarnedStars(draft, moduleId),
+    starsEarned: computeEarnedStars(draft, moduleId, difficulty),
   };
 }
 
@@ -164,9 +165,9 @@ export function mergeAppStates(
     const locMod = local.stats.moduleMastery[moduleId];
     const remMod = remote.stats.moduleMastery[moduleId];
     mergedMastery[moduleId] = {
-      1: mergeLevelMastery(locMod?.[1], remMod?.[1], moduleId, preferRemote),
-      2: mergeLevelMastery(locMod?.[2], remMod?.[2], moduleId, preferRemote),
-      3: mergeLevelMastery(locMod?.[3], remMod?.[3], moduleId, preferRemote),
+      1: mergeLevelMastery(locMod?.[1], remMod?.[1], moduleId, 1, preferRemote),
+      2: mergeLevelMastery(locMod?.[2], remMod?.[2], moduleId, 2, preferRemote),
+      3: mergeLevelMastery(locMod?.[3], remMod?.[3], moduleId, 3, preferRemote),
     };
   }
 

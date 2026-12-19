@@ -119,13 +119,13 @@ export function ModuleSetupScreen({
             const info = getLevelMastery(state, module.id, opt.level);
             const pillText = !lockInfo.unlocked
               ? 'Verrouillé'
-              : info.stars === 3
+              : info.maxStars === 3 && info.stars === 3
                 ? `Expert • ${info.recentAccuracy ?? 0}%`
-                : info.stars === 2
+                : info.stars >= info.maxStars || (info.maxStars === 3 && info.stars === 2)
                   ? `Validé • ${info.recentAccuracy ?? 0}%`
                   : info.count > 0
-                    ? info.count < 15
-                      ? `${info.percent ?? 0}% (${info.count}/15)`
+                    ? info.count < info.targetCount
+                      ? `${info.percent ?? 0}% (${info.count}/${info.targetCount})`
                       : `${info.recentAccuracy ?? 0}% (${info.count} q.)`
                     : 'Nouveau';
 
@@ -156,7 +156,7 @@ export function ModuleSetupScreen({
                   </div>
                 </div>
                 <div className="ml-2 flex shrink-0 flex-col items-end gap-1">
-                  <StarRating stars={info.stars} size="sm" />
+                  <StarRating stars={info.stars} maxStars={info.maxStars} size="sm" />
                   <span
                     className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
                       !lockInfo.unlocked

@@ -20,7 +20,6 @@ import {
   createDefaultState,
   getActiveMascotName,
   loadAppState,
-  recordAttempt,
   sanitizeAppState,
 } from '../storage';
 import type { Exercise, SessionAttempt, SessionSummary } from '../types';
@@ -154,9 +153,9 @@ describe('progression engine', () => {
     expect(r3.newBadges).toEqual(expect.arrayContaining(['streak-3', 'explorer-3']));
     expect(r3.bambooDelta).toBe(1 + 3 + 3);
 
-    // Maîtrise ⭐⭐ -> master-level
+    // Maîtrise N1 (1/1 ⭐) -> master-level
     let unlockedMaster = false;
-    for (let i = 0; i < 15; i += 1) {
+    for (let i = 0; i < 5; i += 1) {
       const r = applyAttemptWithRewards(state, 'vocab-operations', 1, true, {
         mode: 'mixed',
         skillTag: i % 2 === 0 ? 'somme' : 'produit',
@@ -243,7 +242,7 @@ describe('progression engine', () => {
     expect(state.progression.bamboos).toBe(141);
   });
 
-  it('débloque les 8 compagnons selon les îles/niveaux et gère sélection + renommage individuel', () => {
+  it('débloque les 8 compagnons (3 quêtes pour Chaton + 1 Phare = 1 Gardien) et gère sélection + renommage', () => {
     expect(SPECIES_CATALOG.length).toBe(8);
     let state = createDefaultState();
 
@@ -253,17 +252,15 @@ describe('progression engine', () => {
     // Tenter d'équiper le chaton verrouillé -> sans effet
     expect(selectMascotSpecies(state, 'kitten').progression.equippedSpecies).toBe('red-panda');
 
-    // Niveau XP 3 (200 XP) -> débloque kitten
-    state = {
+    // 3 Quêtes du jour complétées -> débloque kitten
+    state = sanitizeAppState({
       ...state,
-      progression: { ...state.progression, xp: 195 },
-    };
-    const lvl3Attempt = applyAttemptWithRewards(state, 'vocab-operations', 1, true, {
-      mode: 'mixed',
-      skillTag: 'somme',
+      dailyQuest: {
+        completedDates: ['2026-12-15', '2026-12-16', '2026-12-17'],
+        lastCompletedDate: '2026-12-17',
+        totalCompleted: 3,
+      },
     });
-    state = lvl3Attempt.state;
-    expect(lvl3Attempt.newSpecies).toContain('kitten');
     expect(state.progression.unlockedSpecies).toContain('kitten');
 
     // Équiper et renommer individuellement sans écraser le nom du panda roux
@@ -280,42 +277,44 @@ describe('progression engine', () => {
     state = selectMascotSpecies(state, 'red-panda');
     expect(getActiveMascotName(state)).toBe('Mochi');
 
-    // 8 ⭐ sur l'Île 1 (vocab-operations 6 ⭐ + priorites-operatoires 2 ⭐) -> giant-panda & wolf
-    for (const diff of [1, 2] as const) {
-      for (let i = 0; i < 20; i += 1) {
-        const res = applyAttemptWithRewards(state, 'vocab-operations', diff, true, {
-          mode: 'mixed',
-          skillTag: i % 2 === 0 ? 'somme' : 'produit',
-        });
-        state = res.state;
-      }
-    }
-    for (let i = 0; i < 15; i += 1) {
-      const res = applyAttemptWithRewards(state, 'priorites-operatoires', 1, true, {
-        mode: 'mixed',
-        skillTag: i % 3 === 0 ? 'a' : i % 3 === 1 ? 'b' : 'c',
-      });
-      state = res.state;
-    }
-    expect(state.progression.unlockedSpecies).toEqual(
-      expect.arrayContaining(['red-panda', 'kitten', 'giant-panda', 'wolf']),
-    );
+    // Allumer un phare libère uniquement le gardien de cette île (pas de doublon simultané)
+    state = sanitizeAppState({
+      ...state,
+      adventure: {
+        ...state.adventure,
+        litLighthouses: ['island-1'],
+      },
+    });
+    expect(state.progression.unlockedSpecies).toContain('giant-panda');
+    expect(state.progression.unlockedSpecies).not.toContain('wolf');
 
     // Vérifier progression des espèces restantes
     expect(getSpeciesProgress(state, 'dragon').unlocked).toBe(false);
+    expect(getSpeciesProgress(state, 'dragon').hint).toContain('1/6');
 
-    // Atteindre 65 ⭐ ou Niveau 15 -> dragon débloqué
+    // Allumer les 6 phares -> dragon débloqué !
     state = sanitizeAppState({
       ...state,
-      progression: {
-        ...state.progression,
-        xp: 9200,
+      adventure: {
+        ...state.adventure,
+        litLighthouses: ['island-1', 'island-2n', 'island-2s', 'island-3n', 'island-3s', 'island-6'],
       },
     });
-    expect(state.progression.unlockedSpecies).toContain('dragon');
+    expect(state.progression.unlockedSpecies).toEqual(
+      expect.arrayContaining([
+        'red-panda',
+        'kitten',
+        'giant-panda',
+        'arctic-fox',
+        'wolf',
+        'raccoon',
+        'owl',
+        'dragon',
+      ]),
+    );
   });
 
-  it('migre proprement un ancien profil, copie mascotName et débloque rétroactivement les compagnons', () => {
+  it('migre proprement un ancien profil, copie mascotName et débloque rétroactivement les gardiens des phares allumés', () => {
     const legacy = {
       profile: { name: 'Jodie', mascotName: 'Rouxinette' },
       settings: { theme: 'dark', soundEnabled: false },
@@ -354,17 +353,10 @@ describe('progression engine', () => {
 
     Reflect.deleteProperty(globalThis, 'window');
 
-    // Migration avec déjà 8 ⭐ sur Île 1 -> giant-panda et wolf débloqués automatiquement
-    let richState = createDefaultState();
+    // Migration avec Phare 1 + Phare 2S déjà allumés -> giant-panda et wolf débloqués automatiquement
+    const richState = createDefaultState();
     richState.profile.mascotName = 'Mochi';
-    for (const modId of ['vocab-operations', 'priorites-operatoires', 'calcul-reflechi-divisibilite']) {
-      for (let i = 0; i < 20; i += 1) {
-        richState = recordAttempt(richState, modId, 1, true, {
-          mode: 'mixed',
-          skillTag: i % 3 === 0 ? 's1' : i % 3 === 1 ? 's2' : 's3',
-        });
-      }
-    }
+    richState.adventure.litLighthouses = ['island-1', 'island-2s'];
     const sanitized = sanitizeAppState(richState);
     expect(sanitized.progression.unlockedSpecies).toEqual(
       expect.arrayContaining(['red-panda', 'giant-panda', 'wolf']),

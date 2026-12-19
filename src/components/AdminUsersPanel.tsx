@@ -327,7 +327,7 @@ export function AdminUsersPanel({
             onClick={() =>
               void copyText(
                 'last-creds',
-                `MathQuest 5ème — Profil : ${lastCredentials.name} | Code PIN temporaire : ${lastCredentials.pin}`,
+                `MathQuest Collège — Profil : ${lastCredentials.name} | Code PIN temporaire : ${lastCredentials.pin}`,
               )
             }
             className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1 text-xs font-bold text-white hover:bg-indigo-700"

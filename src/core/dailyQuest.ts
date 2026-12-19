@@ -119,55 +119,62 @@ export function getAdaptiveQuestTargets(state: AppState): AdaptiveQuestFocus[] {
       if (!isLevelUnlocked(state, mod.id, diff).unlocked) continue;
       const mastery = getLevelMastery(state, mod.id, diff);
 
-      if (mastery.stars === 0 && mastery.count > 0) {
-        const score = 30 + Math.min(20, mastery.totalCorrect * 2);
-        nearStarTargets.push({
-          moduleId: mod.id,
-          moduleTitle: mod.title,
-          difficulty: diff,
-          signal: 'near-star',
-          reasonLabel: 'Proche de ⭐',
-          score,
-        });
-      } else if (mastery.stars === 1 && mastery.count >= 8) {
-        const score = 20 + Math.min(18, mastery.count);
-        nearStarTargets.push({
-          moduleId: mod.id,
-          moduleTitle: mod.title,
-          difficulty: diff,
-          signal: 'near-star',
-          reasonLabel: 'Proche de ⭐⭐',
-          score,
-        });
-      } else if (mastery.stars === 2 && mastery.count >= 14) {
-        const score = 15 + Math.min(15, mastery.count - 10);
-        nearStarTargets.push({
-          moduleId: mod.id,
-          moduleTitle: mod.title,
-          difficulty: diff,
-          signal: 'near-star',
-          reasonLabel: 'Proche de ⭐⭐⭐',
-          score,
-        });
-      } else {
-        // Signal 3 : découverte douce ou entretien espacé des acquis
-        const lastIdx = recentHistory.findIndex(
-          (h) => h.moduleId === mod.id && h.difficulty === diff,
-        );
-        const recencyBonus = lastIdx === -1 ? 12 : lastIdx;
-        const levelBias = mastery.count === 0 && diff === 1 ? 6 : 0;
-        spacedTargets.push({
-          moduleId: mod.id,
-          moduleTitle: mod.title,
-          difficulty: diff,
-          signal: 'spaced-review',
-          reasonLabel:
-            mastery.count === 0
-              ? 'Découverte du chapitre'
-              : 'Entretien des acquis',
-          score: recencyBonus + levelBias,
-        });
+      if (mastery.stars < mastery.maxStars) {
+        if (mastery.stars === 0 && mastery.count > 0) {
+          const score = 30 + Math.min(20, mastery.totalCorrect * 4);
+          nearStarTargets.push({
+            moduleId: mod.id,
+            moduleTitle: mod.title,
+            difficulty: diff,
+            signal: 'near-star',
+            reasonLabel: 'Proche de ⭐',
+            score,
+          });
+          continue;
+        }
+        if (mastery.stars === 1 && mastery.maxStars >= 2 && mastery.count >= 5) {
+          const score = 20 + Math.min(18, mastery.count);
+          nearStarTargets.push({
+            moduleId: mod.id,
+            moduleTitle: mod.title,
+            difficulty: diff,
+            signal: 'near-star',
+            reasonLabel: 'Proche de ⭐⭐',
+            score,
+          });
+          continue;
+        }
+        if (mastery.stars === 2 && mastery.maxStars >= 3 && mastery.count >= 10) {
+          const score = 15 + Math.min(15, mastery.count - 8);
+          nearStarTargets.push({
+            moduleId: mod.id,
+            moduleTitle: mod.title,
+            difficulty: diff,
+            signal: 'near-star',
+            reasonLabel: 'Proche de ⭐⭐⭐',
+            score,
+          });
+          continue;
+        }
       }
+
+      // Signal 3 : découverte douce ou entretien espacé des acquis
+      const lastIdx = recentHistory.findIndex(
+        (h) => h.moduleId === mod.id && h.difficulty === diff,
+      );
+      const recencyBonus = lastIdx === -1 ? 12 : lastIdx;
+      const levelBias = mastery.count === 0 && diff === 1 ? 6 : 0;
+      spacedTargets.push({
+        moduleId: mod.id,
+        moduleTitle: mod.title,
+        difficulty: diff,
+        signal: 'spaced-review',
+        reasonLabel:
+          mastery.count === 0
+            ? 'Découverte du chapitre'
+            : 'Entretien des acquis',
+        score: recencyBonus + levelBias,
+      });
     }
   }
 

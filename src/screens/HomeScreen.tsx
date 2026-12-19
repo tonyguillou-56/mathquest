@@ -19,6 +19,8 @@ import { ArchipelagoMap } from '../components/ArchipelagoMap';
 import { MascotAvatar } from '../components/MascotAvatar';
 import { StarRating } from '../components/StarRating';
 import {
+  LIGHTHOUSE_BAMBOO_BONUS,
+  LIGHTHOUSE_XP_BONUS,
   getAdventureSummary,
   getAllIslandStatuses,
   getIslandForModule,
@@ -54,7 +56,6 @@ interface HomeScreenProps {
   onOpenRewards: () => void;
   onStartLighthouse: (islandId: IslandId) => void;
   onStartDailyQuest: (length: 5 | 10) => void;
-  onClaimEligibleChests: () => void;
 }
 
 export function HomeScreen({
@@ -63,7 +64,6 @@ export function HomeScreen({
   onOpenRewards,
   onStartLighthouse,
   onStartDailyQuest,
-  onClaimEligibleChests,
 }: HomeScreenProps) {
   const [viewMode, setViewMode] = useState<'map' | 'domains'>('map');
   const [selectedDomain, setSelectedDomain] = useState<'all' | CurriculumDomainId>('all');
@@ -194,10 +194,10 @@ export function HomeScreen({
             const statusLabel =
               info.count === 0
                 ? 'Nouveau'
-                : info.stars >= 2
+                : info.stars >= info.maxStars || (info.maxStars === 3 && info.stars >= 2)
                   ? `${info.recentAccuracy ?? 0}%`
-                  : info.count < 15
-                    ? `${info.count}/15`
+                  : info.count < info.targetCount
+                    ? `${info.count}/${info.targetCount}`
                     : `${info.recentAccuracy ?? 0}%`;
 
             return (
@@ -215,7 +215,7 @@ export function HomeScreen({
               >
                 {!lvlLock.unlocked && <Lock className="h-3 w-3" />}
                 <span>N{lvl}</span>
-                <StarRating stars={info.stars} size="xs" />
+                <StarRating stars={info.stars} maxStars={info.maxStars} size="xs" />
                 <span className="opacity-85">• {lvlLock.unlocked ? statusLabel : 'Verrouillé'}</span>
               </span>
             );
@@ -227,12 +227,6 @@ export function HomeScreen({
 
   const selectedSpecies = SPECIES_CATALOG.find(
     (sp) => sp.id === selectedIslandStatus.island.mascotSpeciesId,
-  );
-  const chestPct = Math.min(
-    100,
-    Math.round(
-      (selectedIslandStatus.starsEarned / selectedIslandStatus.island.chestThreshold) * 100,
-    ),
   );
 
   return (
@@ -337,9 +331,6 @@ export function HomeScreen({
             </span>
             <span className="rounded-full bg-white/15 px-3 py-1 backdrop-blur-xs">
               🔦 {adventureSummary.litLighthousesCount}/{adventureSummary.totalIslands} phares
-            </span>
-            <span className="rounded-full bg-white/15 px-3 py-1 backdrop-blur-xs">
-              🧰 {adventureSummary.openedChestsCount}/{adventureSummary.totalIslands} coffres
             </span>
           </div>
 
@@ -667,102 +658,86 @@ export function HomeScreen({
                     </div>
                     <div className="text-[11px] text-slate-500 dark:text-slate-400">
                       {selectedIslandStatus.island.bonusSpeciesNote
-                        ? `+ ${selectedIslandStatus.island.bonusSpeciesNote}`
-                        : 'Compagnon de l’île'}
+                        ? `Gardien du Phare • + ${selectedIslandStatus.island.bonusSpeciesNote}`
+                        : 'Gardien du Phare'}
                     </div>
                   </div>
                 </div>
               )}
             </div>
 
-            {/* Objectifs d'île : Phare & Coffre 75 % */}
-            <div className="grid gap-3 sm:grid-cols-2">
-              {/* Coffre 75 % */}
-              <div
-                className={`rounded-2xl border p-4 ${
-                  selectedIslandStatus.chestOpened
-                    ? 'border-emerald-200 bg-emerald-50/70 dark:border-emerald-900 dark:bg-emerald-950/30'
-                    : selectedIslandStatus.chestEligible
-                      ? 'border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/40'
-                      : 'border-slate-200 bg-slate-50/70 dark:border-slate-800 dark:bg-slate-950/40'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="text-sm font-extrabold text-slate-900 dark:text-white">
-                    🧰 Coffre au trésor (75 %)
-                  </div>
-                  <span className="rounded-full bg-white/80 px-2 py-0.5 text-xs font-bold text-emerald-700 dark:bg-slate-900 dark:text-emerald-300">
-                    +{selectedIslandStatus.island.chestBamboos} 🎋
-                  </span>
+            {/* Objectif d'île : Phare de l'Île (Niveau 2 complet requis) */}
+            <div
+              className={`rounded-2xl border p-4 ${
+                selectedIslandStatus.lighthouseLit
+                  ? 'border-amber-200 bg-amber-50/70 dark:border-amber-900 dark:bg-amber-950/30'
+                  : selectedIslandStatus.lighthouseUnlocked
+                    ? 'border-sky-200 bg-sky-50/80 dark:border-sky-900 dark:bg-sky-950/30'
+                    : 'border-slate-200 bg-slate-50/70 dark:border-slate-800 dark:bg-slate-950/40'
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-sm font-extrabold text-slate-900 dark:text-white">
+                  🔦 Phare de l’Île
                 </div>
-                <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
-                  {selectedIslandStatus.chestOpened
-                    ? 'Coffre déjà ouvert ! Tes bambous bonus ont été crédités.'
-                    : selectedIslandStatus.chestEligible
-                      ? `Palier de ${selectedIslandStatus.island.chestThreshold} ⭐ atteint !`
-                      : `Atteins ${selectedIslandStatus.starsEarned} / ${selectedIslandStatus.island.chestThreshold} ⭐ sur cette île pour l’ouvrir.`}
-                </p>
-                {!selectedIslandStatus.chestOpened && selectedIslandStatus.chestEligible ? (
-                  <button
-                    type="button"
-                    onClick={onClaimEligibleChests}
-                    className="mt-2.5 rounded-xl bg-amber-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-amber-700"
-                  >
-                    Ouvrir le coffre (+{selectedIslandStatus.island.chestBamboos} 🎋)
-                  </button>
-                ) : (
-                  !selectedIslandStatus.chestOpened && (
-                    <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
-                      <div
-                        className="h-full rounded-full bg-amber-500 transition-all duration-500"
-                        style={{ width: `${Math.max(4, chestPct)}%` }}
-                      />
-                    </div>
-                  )
-                )}
-              </div>
-
-              {/* Phare de l'Île */}
-              <div
-                className={`rounded-2xl border p-4 ${
-                  selectedIslandStatus.lighthouseLit
-                    ? 'border-amber-200 bg-amber-50/70 dark:border-amber-900 dark:bg-amber-950/30'
-                    : selectedIslandStatus.lighthouseUnlocked
-                      ? 'border-sky-200 bg-sky-50/80 dark:border-sky-900 dark:bg-sky-950/30'
-                      : 'border-slate-200 bg-slate-50/70 dark:border-slate-800 dark:bg-slate-950/40'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="text-sm font-extrabold text-slate-900 dark:text-white">
-                    🔦 Phare de l’Île
-                  </div>
-                  <span className="rounded-full bg-white/80 px-2 py-0.5 text-xs font-bold text-amber-700 dark:bg-slate-900 dark:text-amber-300">
-                    {selectedIslandStatus.lighthouseLit ? 'Allumé ✨' : '+10 🎋'}
-                  </span>
-                </div>
-                <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
-                  {selectedIslandStatus.lighthouseLit
-                    ? 'Phare allumé ! Tu peux rejouer le défi mixte (10 questions) pour t’entraîner.'
-                    : selectedIslandStatus.lighthouseUnlocked
-                      ? 'Défi prêt : réussis au moins 8 / 10 questions mélangées sur les chapitres de l’île.'
-                      : `Débloque ⭐ dans chacun des ${selectedIslandStatus.island.moduleIds.length} chapitres de l’île (${selectedIslandStatus.chaptersWithAtLeastOneStar}/${selectedIslandStatus.island.moduleIds.length}).`}
-                </p>
-                {selectedIslandStatus.lighthouseUnlocked && (
-                  <button
-                    type="button"
-                    onClick={() => onStartLighthouse(selectedIslandStatus.island.id)}
-                    className={`mt-2.5 rounded-xl px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition ${
-                      selectedIslandStatus.lighthouseLit
-                        ? 'bg-amber-600 hover:bg-amber-700'
-                        : 'bg-sky-600 hover:bg-sky-700'
-                    }`}
-                  >
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {selectedSpecies && !selectedIslandStatus.lighthouseLit && (
+                    <span className="rounded-full bg-purple-100 px-2.5 py-0.5 text-[11px] font-bold text-purple-800 dark:bg-purple-950/70 dark:text-purple-200">
+                      🐾 Gardien : {selectedSpecies.label}
+                    </span>
+                  )}
+                  <span className="rounded-full bg-white/85 px-2.5 py-0.5 text-xs font-bold text-amber-700 dark:bg-slate-900 dark:text-amber-300">
                     {selectedIslandStatus.lighthouseLit
-                      ? 'Rejouer le Défi du Phare (10 q.)'
-                      : 'Lancer le Défi du Phare (10 q.)'}
-                  </button>
-                )}
+                      ? 'Allumé ✨'
+                      : `+${LIGHTHOUSE_BAMBOO_BONUS} 🎋 • +${LIGHTHOUSE_XP_BONUS} XP`}
+                  </span>
+                </div>
               </div>
+              <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
+                {selectedIslandStatus.lighthouseLit
+                  ? 'Phare allumé ! Tu peux rejouer le défi mixte (10 questions) pour t’entraîner.'
+                  : selectedIslandStatus.lighthouseUnlocked
+                    ? 'Défi prêt : réussis au moins 8 / 10 questions mélangées sur les chapitres de l’île.'
+                    : `Valide le Niveau 2 (⭐⭐) dans chaque chapitre de l’île (${selectedIslandStatus.chaptersReadyForLighthouse}/${selectedIslandStatus.island.moduleIds.length}) pour accéder au Phare.`}
+              </p>
+
+              {!selectedIslandStatus.lighthouseUnlocked && selectedIslandStatus.isAccessible && (
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  {selectedIslandStatus.island.moduleIds.map((modId) => {
+                    const mod = getModuleById(modId);
+                    const n2Ready = getLevelMastery(state, modId, 2).stars >= 2;
+                    return (
+                      <span
+                        key={modId}
+                        className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] font-semibold ${
+                          n2Ready
+                            ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
+                            : 'border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+                        }`}
+                      >
+                        <span aria-hidden="true">{n2Ready ? '✅' : '🔒'}</span>
+                        <span>{mod?.title ?? modId}</span>
+                      </span>
+                    );
+                  })}
+                </div>
+              )}
+
+              {selectedIslandStatus.lighthouseUnlocked && (
+                <button
+                  type="button"
+                  onClick={() => onStartLighthouse(selectedIslandStatus.island.id)}
+                  className={`mt-2.5 rounded-xl px-4 py-2 text-xs font-bold text-white shadow-xs transition ${
+                    selectedIslandStatus.lighthouseLit
+                      ? 'bg-amber-600 hover:bg-amber-700'
+                      : 'bg-sky-600 hover:bg-sky-700'
+                  }`}
+                >
+                  {selectedIslandStatus.lighthouseLit
+                    ? 'Rejouer le Défi du Phare (10 q.)'
+                    : 'Lancer le Défi du Phare (10 q.)'}
+                </button>
+              )}
             </div>
 
             {/* Alerte verrouillage si l'île est fermée */}
@@ -805,11 +780,11 @@ export function HomeScreen({
         </div>
       ) : (
         <>
-          {/* Navigation par les 5 domaines officiels de 5ème */}
+          {/* Navigation par les 5 domaines officiels du Collège */}
           <section className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-                Programme 5ème par domaines
+                Programme Collège par domaines
               </h2>
               <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                 {ACTIVE_MODULES.length} module{ACTIVE_MODULES.length > 1 ? 's' : ''} actif
@@ -876,11 +851,11 @@ export function HomeScreen({
             </div>
           )}
 
-          {/* Prochains chapitres du cursus 5ème */}
+          {/* Prochains chapitres du cursus Collège */}
           {filteredUpcoming.length > 0 && (
             <section className="space-y-3">
               <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Prochains chapitres du cursus 5ème
+                Prochains chapitres du cursus Collège
               </h2>
               <div className="grid gap-3 sm:grid-cols-2">
                 {filteredUpcoming.map((up) => {

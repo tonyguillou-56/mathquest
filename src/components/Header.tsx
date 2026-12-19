@@ -73,7 +73,7 @@ export function Header({
               MathQuest
             </span>
             <span className="block text-[11px] font-semibold uppercase tracking-wider text-orange-600 dark:text-orange-400">
-              Programme 5ème
+              Programme Collège
             </span>
           </div>
         </button>

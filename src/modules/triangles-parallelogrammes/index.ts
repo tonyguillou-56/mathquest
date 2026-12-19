@@ -20,7 +20,7 @@ export const trianglesParallelogrammesModule: MathModule = {
   title: 'Triangles, Parallélogrammes & Aires',
   shortDescription:
     'Somme des angles (180°), droites remarquables, quadrilatères codés, aires et conversions.',
-  level: '5ème',
+  level: 'Collège',
   domain: 'espace-geometrie',
   modeSectionLabel: 'Thème travaillé',
   modes: Object.entries(MODE_LABELS).map(([id, label]) => ({

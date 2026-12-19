@@ -208,7 +208,7 @@ export function FirstLoginModal({
         {step === 'rename' && (
           <form onSubmit={handleRenameNext} className="mt-5 space-y-4">
             <p className="text-sm text-slate-600 dark:text-slate-300">
-              Bienvenue dans MathQuest 5ème ! Tu peux personnaliser ton prénom et celui de ton compagnon avant de choisir ton code secret.
+              Bienvenue dans MathQuest Collège ! Tu peux personnaliser ton prénom et celui de ton compagnon avant de choisir ton code secret.
             </p>
 
             <div>

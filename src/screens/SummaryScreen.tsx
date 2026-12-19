@@ -1,5 +1,6 @@
 import { Suspense, lazy, useMemo, useState } from 'react';
 import {
+  ArrowRight,
   Award,
   Check,
   ChevronDown,
@@ -78,6 +79,8 @@ interface SummaryScreenProps {
   onRetryMistakes: (exercises: Exercise[]) => void;
   onRetryLighthouse?: () => void;
   onRetryDailyQuest?: () => void;
+  nextLevelDifficulty?: 2 | 3;
+  onStartNextLevel?: () => void;
   onOpenRewards: () => void;
   onNewSession: () => void;
   onGoHome: () => void;
@@ -99,6 +102,8 @@ export function SummaryScreen({
   onRetryMistakes,
   onRetryLighthouse,
   onRetryDailyQuest,
+  nextLevelDifficulty,
+  onStartNextLevel,
   onOpenRewards,
   onNewSession,
   onGoHome,
@@ -112,12 +117,13 @@ export function SummaryScreen({
   const milestoneMessage = questProgress
     ? getMascotMilestoneMessage({
         litCount: questProgress.litCount,
-        openedChestsCount: questProgress.openedChestsCount,
+        totalStarsEarned: questProgress.totalStarsEarned,
+        totalStarsMax: questProgress.totalStarsMax,
         newlyLitIslandName: rewardReport?.lighthouseOutcome?.newlyLit
           ? rewardReport.lighthouseOutcome.islandName
           : undefined,
         newlyUnlockedIslandNames: newlyUnlockedIslands.map((isl) => isl.name),
-        newlyOpenedChestNames: rewardReport?.chestsOpened?.map((c) => c.islandName),
+        justEarnedStar: Boolean(rewardReport?.starsGained && rewardReport.starsGained.length > 0),
       })
     : null;
 
@@ -232,9 +238,8 @@ export function SummaryScreen({
       {questProgress?.isMainVictory &&
         appState &&
         (rewardReport?.lighthouseOutcome?.newlyLit ||
-          (rewardReport?.chestsOpened &&
-            rewardReport.chestsOpened.length > 0 &&
-            questProgress.isLegendVictory)) && (
+          (questProgress.isLegendVictory &&
+            Boolean(rewardReport?.starsGained && rewardReport.starsGained.length > 0))) && (
           <section
             className={`flex flex-wrap items-center justify-between gap-4 rounded-3xl border p-5 shadow-md ${
               questProgress.isLegendVictory
@@ -344,25 +349,6 @@ export function SummaryScreen({
             </div>
           )}
 
-          {rewardReport.chestsOpened && rewardReport.chestsOpened.length > 0 && (
-            <div className="space-y-2 rounded-xl border border-emerald-300 bg-white/90 p-3 dark:border-emerald-800 dark:bg-slate-900/70">
-              <div className="text-xs font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
-                🧰 Coffre{rewardReport.chestsOpened.length > 1 ? 's' : ''} au trésor ouvert
-                {rewardReport.chestsOpened.length > 1 ? 's' : ''} (75 % des ⭐) !
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {rewardReport.chestsOpened.map((chest) => (
-                  <span
-                    key={chest.islandId}
-                    className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200"
-                  >
-                    ✨ {chest.islandName} : +{chest.bamboos} 🎋
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
-
           {newlyUnlockedIslands.length > 0 && (
             <div className="space-y-2 rounded-xl border border-sky-300 bg-sky-50/90 p-3 dark:border-sky-800 dark:bg-sky-950/40">
               <div className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-sky-800 dark:text-sky-300">
@@ -396,18 +382,24 @@ export function SummaryScreen({
               <div className="grid gap-2 sm:grid-cols-2">
                 {rewardReport.starsGained.map((gain, idx) => {
                   const tierLabel =
-                    gain.newStars === 3
-                      ? 'Maîtrise experte'
-                      : gain.newStars === 2
-                        ? 'Niveau validé'
-                        : 'Découverte';
+                    gain.difficulty === 1
+                      ? 'Niveau 1 validé'
+                      : gain.difficulty === 2
+                        ? gain.newStars === 2
+                          ? 'Niveau 2 validé'
+                          : 'Niveau 3 ouvert'
+                        : gain.newStars === 3
+                          ? 'Maîtrise experte'
+                          : gain.newStars === 2
+                            ? 'Niveau 3 validé'
+                            : 'Découverte N3';
                   return (
                     <div
                       key={`${gain.moduleId}-${gain.difficulty}-${gain.newStars}-${idx}`}
                       className="flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-white px-3 py-2 dark:border-amber-900 dark:bg-slate-900"
                     >
                       <div className="flex items-center gap-2">
-                        <StarRating stars={gain.newStars} size="sm" />
+                        <StarRating stars={gain.newStars} maxStars={gain.difficulty} size="sm" />
                         <div>
                           <div className="text-xs font-extrabold text-slate-900 dark:text-white">
                             Niveau {gain.difficulty} • {tierLabel}
@@ -623,6 +615,16 @@ export function SummaryScreen({
       </section>
 
       {/* Actions de fin */}
+      {nextLevelDifficulty && onStartNextLevel && (
+        <button
+          type="button"
+          onClick={onStartNextLevel}
+          className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 text-base font-extrabold text-white shadow-md transition hover:bg-emerald-700 active:scale-[0.99]"
+        >
+          <span>Passer au Niveau {nextLevelDifficulty}</span>
+          <ArrowRight className="h-5 w-5" />
+        </button>
+      )}
       <div className="grid gap-3 sm:grid-cols-2">
         <button
           type="button"

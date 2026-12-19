@@ -3,12 +3,10 @@ import { getModuleById } from './registry';
 import {
   getIslandStars,
   getLevelMastery,
-  getModuleStars,
   getTotalStars,
 } from './storage';
 import type {
   AppState,
-  ChestOpenedEvent,
   Difficulty,
   Exercise,
   IslandId,
@@ -21,8 +19,8 @@ import { ISLAND_MODULE_GROUPS } from './xpCurve';
 
 export const LIGHTHOUSE_QUESTION_COUNT = 10;
 export const LIGHTHOUSE_PASS_SCORE = 8;
-export const LIGHTHOUSE_BAMBOO_BONUS = 10;
-export const LIGHTHOUSE_XP_BONUS = 40;
+export const LIGHTHOUSE_BAMBOO_BONUS = 25;
+export const LIGHTHOUSE_XP_BONUS = 60;
 
 export interface IslandDefinition {
   id: IslandId;
@@ -35,8 +33,6 @@ export interface IslandDefinition {
   description: string;
   moduleIds: readonly string[];
   maxStars: number;
-  chestThreshold: number;
-  chestBamboos: number;
   mascotSpeciesId: MascotSpeciesId;
   bonusSpeciesNote?: string;
   unlockConditionLabel: string;
@@ -55,11 +51,9 @@ export const ISLANDS_CATALOG: readonly IslandDefinition[] = [
     routeLabel: 'Départ',
     description: 'Les bases du calcul, priorités opératoires et réflexes malins.',
     moduleIds: ISLAND_MODULE_GROUPS.island1,
-    maxStars: 27,
-    chestThreshold: 21,
-    chestBamboos: 20,
-    mascotSpeciesId: 'red-panda',
-    bonusSpeciesNote: 'Chaton (Niv. XP 3)',
+    maxStars: 18,
+    mascotSpeciesId: 'giant-panda',
+    bonusSpeciesNote: 'Panda roux (départ) • Chaton (3 Quêtes du jour)',
     unlockConditionLabel: 'Ouverte dès le départ',
     landscapePos: { x: 110, y: 185 },
     portraitPos: { x: 190, y: 68 },
@@ -74,11 +68,9 @@ export const ISLANDS_CATALOG: readonly IslandDefinition[] = [
     routeLabel: 'Voie Nord • Calcul',
     description: 'Explorer les nombres négatifs et maîtriser les fractions.',
     moduleIds: ISLAND_MODULE_GROUPS.island2n,
-    maxStars: 18,
-    chestThreshold: 14,
-    chestBamboos: 15,
-    mascotSpeciesId: 'giant-panda',
-    unlockConditionLabel: '8 ⭐ sur l’Atoll des Bambous',
+    maxStars: 12,
+    mascotSpeciesId: 'arctic-fox',
+    unlockConditionLabel: '6 ⭐ sur l’Atoll des Bambous',
     landscapePos: { x: 305, y: 92 },
     portraitPos: { x: 96, y: 205 },
   },
@@ -92,11 +84,9 @@ export const ISLANDS_CATALOG: readonly IslandDefinition[] = [
     routeLabel: 'Voie Sud • Géométrie',
     description: 'Repérage, symétrie centrale, angles et parallélisme.',
     moduleIds: ISLAND_MODULE_GROUPS.island2s,
-    maxStars: 18,
-    chestThreshold: 14,
-    chestBamboos: 15,
+    maxStars: 12,
     mascotSpeciesId: 'wolf',
-    unlockConditionLabel: '8 ⭐ sur l’Atoll des Bambous',
+    unlockConditionLabel: '6 ⭐ sur l’Atoll des Bambous',
     landscapePos: { x: 305, y: 278 },
     portraitPos: { x: 284, y: 205 },
   },
@@ -110,11 +100,9 @@ export const ISLANDS_CATALOG: readonly IslandDefinition[] = [
     routeLabel: 'Voie Nord • Données',
     description: 'Proportionnalité, pourcentages, statistiques et probabilités.',
     moduleIds: ISLAND_MODULE_GROUPS.island3n,
-    maxStars: 18,
-    chestThreshold: 14,
-    chestBamboos: 15,
-    mascotSpeciesId: 'arctic-fox',
-    unlockConditionLabel: '20 ⭐ au total et ≥ 6 ⭐ sur le Fjord des Glaces',
+    maxStars: 12,
+    mascotSpeciesId: 'raccoon',
+    unlockConditionLabel: '14 ⭐ au total et ≥ 4 ⭐ sur le Fjord des Glaces',
     landscapePos: { x: 510, y: 92 },
     portraitPos: { x: 96, y: 355 },
   },
@@ -128,11 +116,9 @@ export const ISLANDS_CATALOG: readonly IslandDefinition[] = [
     routeLabel: 'Voie Sud • Espace',
     description: 'Triangles, parallélogrammes, solides et volumes.',
     moduleIds: ISLAND_MODULE_GROUPS.island3s,
-    maxStars: 18,
-    chestThreshold: 14,
-    chestBamboos: 15,
+    maxStars: 12,
     mascotSpeciesId: 'owl',
-    unlockConditionLabel: '20 ⭐ au total et ≥ 6 ⭐ sur le Cap de la Boussole',
+    unlockConditionLabel: '14 ⭐ au total et ≥ 4 ⭐ sur le Cap de la Boussole',
     landscapePos: { x: 510, y: 278 },
     portraitPos: { x: 284, y: 355 },
   },
@@ -146,12 +132,9 @@ export const ISLANDS_CATALOG: readonly IslandDefinition[] = [
     routeLabel: 'Citadelle Finale',
     description: 'Calcul littéral, premières fonctions et pensée informatique.',
     moduleIds: ISLAND_MODULE_GROUPS.island6,
-    maxStars: 27,
-    chestThreshold: 21,
-    chestBamboos: 30,
-    mascotSpeciesId: 'raccoon',
-    bonusSpeciesNote: 'Petit Dragon (Niv. 15 ou 65 ⭐)',
-    unlockConditionLabel: '45 ⭐ au total, ≥ 12 ⭐ Voie Nord et ≥ 12 ⭐ Voie Sud',
+    maxStars: 18,
+    mascotSpeciesId: 'dragon',
+    unlockConditionLabel: '30 ⭐ au total, ≥ 8 ⭐ Voie Nord et ≥ 8 ⭐ Voie Sud',
     landscapePos: { x: 695, y: 185 },
     portraitPos: { x: 190, y: 492 },
   },
@@ -179,11 +162,10 @@ export interface IslandStatus {
   isAccessible: boolean;
   isRevisionAccess: boolean;
   missingReasons: string[];
-  chaptersWithAtLeastOneStar: number;
+  chaptersReadyForLighthouse: number;
+  missingLighthouseModuleIds: string[];
   lighthouseLit: boolean;
   lighthouseUnlocked: boolean;
-  chestOpened: boolean;
-  chestEligible: boolean;
 }
 
 export function getIslandStatus(state: AppState, islandId: IslandId): IslandStatus {
@@ -206,55 +188,55 @@ export function getIslandStatus(state: AppState, islandId: IslandId): IslandStat
       break;
     case 'island-2n':
     case 'island-2s':
-      if (island1Stars < 8) {
+      if (island1Stars < 6) {
         naturallyUnlocked = false;
-        const rem = 8 - island1Stars;
+        const rem = 6 - island1Stars;
         missingReasons.push(
-          `Encore ${rem} ⭐ sur l’Atoll des Bambous (${island1Stars}/8 ⭐)`,
+          `Encore ${rem} ⭐ sur l’Atoll des Bambous (${island1Stars}/6 ⭐)`,
         );
       }
       break;
     case 'island-3n':
-      if (totalStars < 20) {
+      if (totalStars < 14) {
         naturallyUnlocked = false;
-        missingReasons.push(`Encore ${20 - totalStars} ⭐ au total (${totalStars}/20 ⭐)`);
+        missingReasons.push(`Encore ${14 - totalStars} ⭐ au total (${totalStars}/14 ⭐)`);
       }
-      if (island2nStars < 6) {
+      if (island2nStars < 4) {
         naturallyUnlocked = false;
         missingReasons.push(
-          `Encore ${6 - island2nStars} ⭐ sur le Fjord des Glaces (${island2nStars}/6 ⭐)`,
+          `Encore ${4 - island2nStars} ⭐ sur le Fjord des Glaces (${island2nStars}/4 ⭐)`,
         );
       }
       break;
     case 'island-3s':
-      if (totalStars < 20) {
+      if (totalStars < 14) {
         naturallyUnlocked = false;
-        missingReasons.push(`Encore ${20 - totalStars} ⭐ au total (${totalStars}/20 ⭐)`);
+        missingReasons.push(`Encore ${14 - totalStars} ⭐ au total (${totalStars}/14 ⭐)`);
       }
-      if (island2sStars < 6) {
+      if (island2sStars < 4) {
         naturallyUnlocked = false;
         missingReasons.push(
-          `Encore ${6 - island2sStars} ⭐ sur le Cap de la Boussole (${island2sStars}/6 ⭐)`,
+          `Encore ${4 - island2sStars} ⭐ sur le Cap de la Boussole (${island2sStars}/4 ⭐)`,
         );
       }
       break;
     case 'island-6': {
       const northStars = island2nStars + island3nStars;
       const southStars = island2sStars + island3sStars;
-      if (totalStars < 45) {
+      if (totalStars < 30) {
         naturallyUnlocked = false;
-        missingReasons.push(`Encore ${45 - totalStars} ⭐ au total (${totalStars}/45 ⭐)`);
+        missingReasons.push(`Encore ${30 - totalStars} ⭐ au total (${totalStars}/30 ⭐)`);
       }
-      if (northStars < 12) {
+      if (northStars < 8) {
         naturallyUnlocked = false;
         missingReasons.push(
-          `Encore ${12 - northStars} ⭐ en Voie Nord (${northStars}/12 ⭐)`,
+          `Encore ${8 - northStars} ⭐ en Voie Nord (${northStars}/8 ⭐)`,
         );
       }
-      if (southStars < 12) {
+      if (southStars < 8) {
         naturallyUnlocked = false;
         missingReasons.push(
-          `Encore ${12 - southStars} ⭐ en Voie Sud (${southStars}/12 ⭐)`,
+          `Encore ${8 - southStars} ⭐ en Voie Sud (${southStars}/8 ⭐)`,
         );
       }
       break;
@@ -266,22 +248,18 @@ export function getIslandStatus(state: AppState, islandId: IslandId): IslandStat
   const isAccessible = naturallyUnlocked || overrideUnlocked || freeAccessUnlocked;
   const isRevisionAccess = !naturallyUnlocked && !freeAccessUnlocked && overrideUnlocked;
 
-  let chaptersWithAtLeastOneStar = 0;
+  const missingLighthouseModuleIds: string[] = [];
   for (const modId of island.moduleIds) {
-    if (getModuleStars(state, modId).earned >= 1) {
-      chaptersWithAtLeastOneStar += 1;
+    if (getLevelMastery(state, modId, 2).stars < 2) {
+      missingLighthouseModuleIds.push(modId);
     }
   }
+  const chaptersReadyForLighthouse = island.moduleIds.length - missingLighthouseModuleIds.length;
 
   const lighthouseLit = state.adventure.litLighthouses.includes(island.id);
   const lighthouseUnlocked =
     isAccessible &&
-    (chaptersWithAtLeastOneStar >= island.moduleIds.length || freeAccessUnlocked);
-
-  const chestOpened = state.adventure.openedChests.includes(island.id);
-  // Respecte le verrouillage parent/révision : le coffre à 75 % ne s'ouvre que si l'île est
-  // naturellement débloquée par les étoiles ET que le palier de 75 % est atteint.
-  const chestEligible = naturallyUnlocked && starsEarned >= island.chestThreshold;
+    (missingLighthouseModuleIds.length === 0 || freeAccessUnlocked);
 
   return {
     island,
@@ -293,11 +271,10 @@ export function getIslandStatus(state: AppState, islandId: IslandId): IslandStat
     isAccessible,
     isRevisionAccess,
     missingReasons,
-    chaptersWithAtLeastOneStar,
+    chaptersReadyForLighthouse,
+    missingLighthouseModuleIds,
     lighthouseLit,
     lighthouseUnlocked,
-    chestOpened,
-    chestEligible,
   };
 }
 
@@ -333,7 +310,6 @@ export function getAdventureSummary(state: AppState): {
   unlockedIslandsCount: number;
   totalIslands: number;
   litLighthousesCount: number;
-  openedChestsCount: number;
   activeCompanionIslandId: IslandId;
 } {
   const statuses = getAllIslandStatuses(state);
@@ -341,7 +317,6 @@ export function getAdventureSummary(state: AppState): {
     unlockedIslandsCount: statuses.filter((s) => s.isAccessible).length,
     totalIslands: ISLANDS_CATALOG.length,
     litLighthousesCount: state.adventure.litLighthouses.length,
-    openedChestsCount: state.adventure.openedChests.length,
     activeCompanionIslandId: getActiveCompanionIsland(state),
   };
 }
@@ -386,7 +361,7 @@ export function isLevelUnlocked(
     }
     return {
       unlocked: false,
-      reason: 'Obtiens ⭐ au Niveau 1 (8 bonnes réponses, ≥ 60 %) pour débloquer le Niveau 2.',
+      reason: 'Obtiens ⭐ au Niveau 1 (5 bonnes réponses, ≥ 75 %) pour débloquer le Niveau 2.',
     };
   }
 
@@ -396,55 +371,7 @@ export function isLevelUnlocked(
   }
   return {
     unlocked: false,
-    reason: 'Obtiens ⭐ au Niveau 2 (8 bonnes réponses, ≥ 60 %) pour débloquer le Niveau 3.',
-  };
-}
-
-export function openEligibleChests(state: AppState): {
-  state: AppState;
-  chestsOpened: ChestOpenedEvent[];
-  bambooBonus: number;
-} {
-  const statuses = getAllIslandStatuses(state);
-  const newlyOpened: ChestOpenedEvent[] = [];
-  let bambooBonus = 0;
-
-  for (const st of statuses) {
-    if (st.chestEligible && !st.chestOpened) {
-      newlyOpened.push({
-        islandId: st.island.id,
-        islandName: st.island.name,
-        bamboos: st.island.chestBamboos,
-      });
-      bambooBonus += st.island.chestBamboos;
-    }
-  }
-
-  if (newlyOpened.length === 0) {
-    return { state, chestsOpened: [], bambooBonus: 0 };
-  }
-
-  const nextChests = Array.from(
-    new Set([
-      ...state.adventure.openedChests,
-      ...newlyOpened.map((c) => c.islandId),
-    ]),
-  );
-
-  return {
-    chestsOpened: newlyOpened,
-    bambooBonus,
-    state: {
-      ...state,
-      progression: {
-        ...state.progression,
-        bamboos: state.progression.bamboos + bambooBonus,
-      },
-      adventure: {
-        ...state.adventure,
-        openedChests: nextChests,
-      },
-    },
+    reason: 'Obtiens ⭐ au Niveau 2 (5 bonnes réponses, ≥ 70 %) pour débloquer le Niveau 3.',
   };
 }
 
@@ -469,7 +396,10 @@ export function buildLighthouseExercises(islandId: IslandId): Exercise[] {
   const baseCount = Math.floor(total / modules.length);
   const remainder = total % modules.length;
 
-  const difficulties: Difficulty[] = shuffleArray([1, 1, 1, 1, 1, 2, 2, 2, 2, 2]);
+  const difficulties: Difficulty[] =
+    islandId === 'island-6'
+      ? shuffleArray([1, 1, 2, 2, 2, 2, 2, 2, 3, 3])
+      : shuffleArray([1, 1, 1, 2, 2, 2, 2, 2, 2, 2]);
   const generated: Exercise[] = [];
   const seenFingerprints = new Set<string>();
   let diffCursor = 0;
@@ -622,7 +552,8 @@ export interface QuestBeaconStatus {
   accessible: boolean;
   lighthouseUnlocked: boolean;
   lighthouseLit: boolean;
-  chestOpened: boolean;
+  starsEarned: number;
+  maxStars: number;
 }
 
 export interface MainQuestProgress {
@@ -631,8 +562,8 @@ export interface MainQuestProgress {
   phase: QuestPhase;
   litCount: number;
   totalLighthouses: number;
-  openedChestsCount: number;
-  totalChests: number;
+  totalStarsEarned: number;
+  totalStarsMax: number;
   isMainVictory: boolean;
   isLegendVictory: boolean;
   victoryTitle: string | null;
@@ -653,15 +584,15 @@ export function getMainQuestProgress(state: AppState): MainQuestProgress {
     accessible: st.isAccessible,
     lighthouseUnlocked: st.lighthouseUnlocked,
     lighthouseLit: st.lighthouseLit,
-    chestOpened: st.chestOpened,
+    starsEarned: st.starsEarned,
+    maxStars: st.maxStars,
   }));
 
   const litCount = statuses.filter((s) => s.lighthouseLit).length;
-  const openedChestsCount = statuses.filter((s) => s.chestOpened).length;
   const totalLighthouses = ISLANDS_CATALOG.length;
-  const totalChests = ISLANDS_CATALOG.length;
+  const totalStars = getTotalStars(state);
   const isMainVictory = litCount >= totalLighthouses;
-  const isLegendVictory = isMainVictory && openedChestsCount >= totalChests;
+  const isLegendVictory = isMainVictory && totalStars.earned >= totalStars.max;
 
   const phase: QuestPhase = isLegendVictory
     ? 'legend'
@@ -686,19 +617,12 @@ export function getMainQuestProgress(state: AppState): MainQuestProgress {
 
   if (isLegendVictory) {
     nextTargetIslandId = 'island-6';
-    nextStepLabel =
-      'Archipel 100 % accompli : les 6 phares brillent et les 6 coffres sont ouverts !';
+    nextStepLabel = `Archipel 100 % accompli : les 6 phares brillent et les ${totalStars.max} ⭐ sont décrochées !`;
   } else if (isMainVictory) {
-    const readyChest = statuses.find((s) => !s.chestOpened && s.chestEligible);
-    const pendingChest =
-      statuses.find((s) => !s.chestOpened && s.isAccessible) ??
-      statuses.find((s) => !s.chestOpened);
-    if (readyChest) {
-      nextTargetIslandId = readyChest.island.id;
-      nextStepLabel = `Coffre prêt à ouvrir sur ${readyChest.island.name} pour viser la Fin Légende !`;
-    } else if (pendingChest) {
-      nextTargetIslandId = pendingChest.island.id;
-      nextStepLabel = `Fin Légende : atteins ${pendingChest.starsEarned}/${pendingChest.island.chestThreshold} ⭐ sur ${pendingChest.island.name} pour ouvrir son coffre.`;
+    const incomplete = statuses.find((s) => s.starsEarned < s.maxStars);
+    if (incomplete) {
+      nextTargetIslandId = incomplete.island.id;
+      nextStepLabel = `Fin Légende (100 %) : complète les étoiles sur ${incomplete.island.name} (${incomplete.starsEarned}/${incomplete.maxStars} ⭐ • total ${totalStars.earned}/${totalStars.max} ⭐).`;
     }
   } else {
     const readyBeacon = statuses.find(
@@ -712,7 +636,7 @@ export function getMainQuestProgress(state: AppState): MainQuestProgress {
       nextStepLabel = `Défi du Phare prêt sur ${readyBeacon.island.name} (${readyBeacon.island.mathSubtitle}) !`;
     } else if (accessibleUnlit) {
       nextTargetIslandId = accessibleUnlit.island.id;
-      nextStepLabel = `Obtiens ⭐ dans chaque chapitre de ${accessibleUnlit.island.name} (${accessibleUnlit.chaptersWithAtLeastOneStar}/${accessibleUnlit.island.moduleIds.length}) pour tenter son phare.`;
+      nextStepLabel = `Valide le Niveau 2 (⭐⭐) dans chaque chapitre de ${accessibleUnlit.island.name} (${accessibleUnlit.chaptersReadyForLighthouse}/${accessibleUnlit.island.moduleIds.length}) pour tenter son phare.`;
     } else if (lockedUnlit) {
       nextTargetIslandId = lockedUnlit.island.id;
       nextStepLabel =
@@ -724,8 +648,7 @@ export function getMainQuestProgress(state: AppState): MainQuestProgress {
   let mascotStoryLine: string;
   switch (phase) {
     case 'legend':
-      mascotStoryLine =
-        'Légende accomplie ! Les 6 phares illuminent l’Archipel et tous les coffres sont ouverts !';
+      mascotStoryLine = `Légende accomplie ! Les 6 phares illuminent l’Archipel et toutes les ${totalStars.max} ⭐ sont validées !`;
       break;
     case 'victory':
       mascotStoryLine =
@@ -755,8 +678,8 @@ export function getMainQuestProgress(state: AppState): MainQuestProgress {
     phase,
     litCount,
     totalLighthouses,
-    openedChestsCount,
-    totalChests,
+    totalStarsEarned: totalStars.earned,
+    totalStarsMax: totalStars.max,
     isMainVictory,
     isLegendVictory,
     victoryTitle,
@@ -769,22 +692,22 @@ export function getMainQuestProgress(state: AppState): MainQuestProgress {
 
 export function getMascotMilestoneMessage(params: {
   litCount: number;
-  openedChestsCount: number;
+  totalStarsEarned: number;
+  totalStarsMax: number;
   newlyLitIslandName?: string;
   newlyUnlockedIslandNames?: string[];
-  newlyOpenedChestNames?: string[];
+  justEarnedStar?: boolean;
 }): string | null {
   if (
     params.litCount >= ISLANDS_CATALOG.length &&
-    params.openedChestsCount >= ISLANDS_CATALOG.length &&
-    (params.newlyLitIslandName ||
-      (params.newlyOpenedChestNames && params.newlyOpenedChestNames.length > 0))
+    params.totalStarsEarned >= params.totalStarsMax &&
+    (params.newlyLitIslandName || params.justEarnedStar)
   ) {
-    return 'Légende de l’Archipel ! Tous les phares brillent et les 6 coffres sont ouverts — quel exploit !';
+    return `Légende de l’Archipel ! Les 6 phares brillent et les ${params.totalStarsMax} ⭐ sont décrochées — quel exploit !`;
   }
 
   if (params.newlyLitIslandName && params.litCount >= ISLANDS_CATALOG.length) {
-    return 'Victoire ! Les 6 phares illuminent enfin l’Archipel et la Citadelle des Étoiles est réveillée !';
+    return 'Victoire ! Les 6 phares illuminent enfin l’Archipel, la Citadelle des Étoiles est réveillée et le Petit Dragon Céleste te rejoint !';
   }
 
   if (params.newlyLitIslandName && params.litCount === ISLANDS_CATALOG.length - 1) {
@@ -797,10 +720,6 @@ export function getMascotMilestoneMessage(params: {
 
   if (params.newlyUnlockedIslandNames && params.newlyUnlockedIslandNames.length > 0) {
     return `Nouvel horizon ! Tu viens d’ouvrir l’accès à ${params.newlyUnlockedIslandNames.join(' et ')} !`;
-  }
-
-  if (params.newlyOpenedChestNames && params.newlyOpenedChestNames.length > 0) {
-    return `Trésor trouvé sur ${params.newlyOpenedChestNames.join(' et ')} ! Un pas précieux vers la Fin Légende.`;
   }
 
   return null;

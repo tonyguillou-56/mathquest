@@ -47,7 +47,7 @@ export const premieresFonctionsModule: MathModule = {
   title: 'Premières fonctions (« en fonction de »)',
   shortDescription:
     'Formules simples, tableaux de valeurs, lecture graphique et placement de points dans un repère.',
-  level: '5ème',
+  level: 'Collège',
   domain: 'proportionnalite-fonctions',
   defaultMode: 'mixed',
   modeSectionLabel: '2. Domaine d’entraînement',

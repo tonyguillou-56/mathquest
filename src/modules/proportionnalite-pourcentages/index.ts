@@ -53,7 +53,7 @@ export const proportionnalitePourcentagesModule: MathModule = {
   title: 'Proportionnalité & Pourcentages',
   shortDescription:
     'Tableaux, linéarité, retour à l’unité, graphiques, échelles, vitesses et pourcentages.',
-  level: '5ème',
+  level: 'Collège',
   domain: 'proportionnalite-fonctions',
   defaultMode: 'mixed',
   modeSectionLabel: '2. Domaine d’entraînement',

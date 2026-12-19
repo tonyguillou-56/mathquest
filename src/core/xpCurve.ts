@@ -25,7 +25,7 @@ export function rankTitleForLevel(level: number): string {
   if (level <= 1) return 'Apprentie Curieuse';
   if (level <= 3) return 'Exploratrice des Nombres';
   if (level <= 6) return 'Stratège du Calcul';
-  if (level <= 10) return 'Maîtresse 5ème';
+  if (level <= 10) return 'Maîtresse du Collège';
   if (level <= 14) return 'Gardienne du Savoir';
   return 'Légende des Maths';
 }

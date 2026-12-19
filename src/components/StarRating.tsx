@@ -3,6 +3,7 @@ import type { StarCount } from '../core/types';
 
 interface StarRatingProps {
   stars: StarCount;
+  maxStars?: 1 | 2 | 3;
   size?: 'xs' | 'sm' | 'md';
   className?: string;
 }
@@ -13,9 +14,16 @@ const SIZE_CLASSES: Record<NonNullable<StarRatingProps['size']>, string> = {
   md: 'h-5 w-5',
 };
 
-export function StarRating({ stars, size = 'sm', className = '' }: StarRatingProps) {
+export function StarRating({
+  stars,
+  maxStars = 3,
+  size = 'sm',
+  className = '',
+}: StarRatingProps) {
   const iconClass = SIZE_CLASSES[size];
-  const label = `${stars} étoile${stars > 1 ? 's' : ''} sur 3`;
+  const clampedStars = Math.min(stars, maxStars);
+  const label = `${clampedStars} étoile${clampedStars > 1 ? 's' : ''} sur ${maxStars}`;
+  const slots = Array.from({ length: maxStars }, (_, idx) => idx + 1);
 
   return (
     <span
@@ -24,8 +32,8 @@ export function StarRating({ stars, size = 'sm', className = '' }: StarRatingPro
       title={label}
       className={`inline-flex items-center gap-0.5 ${className}`}
     >
-      {[1, 2, 3].map((idx) => {
-        const filled = idx <= stars;
+      {slots.map((idx) => {
+        const filled = idx <= clampedStars;
         return (
           <Star
             key={idx}

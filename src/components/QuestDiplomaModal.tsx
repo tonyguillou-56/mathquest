@@ -86,7 +86,7 @@ export function QuestDiplomaModal({ state, quest, onClose }: QuestDiplomaModalPr
             <div className="mt-3 sm:mt-0">
               <div className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-xs font-extrabold uppercase tracking-wider">
                 {isLegend ? <Crown className="h-3.5 w-3.5" /> : <Trophy className="h-3.5 w-3.5" />}
-                <span>Diplôme de l’Archipel • MathQuest 5ème</span>
+                <span>Diplôme de l’Archipel • MathQuest Collège</span>
               </div>
               <h2 id="quest-diploma-title" className="mt-2 text-2xl font-extrabold sm:text-3xl">
                 {quest.victoryTitle ?? 'Maître des Phares'}
@@ -111,14 +111,14 @@ export function QuestDiplomaModal({ state, quest, onClose }: QuestDiplomaModalPr
               <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-amber-500" />
               <p>
                 {isLegend
-                  ? 'Exploit légendaire ! Non seulement les 6 phares illuminent tout l’Archipel et ont réveillé la Citadelle des Étoiles ainsi que le Petit Dragon Céleste, mais les 6 coffres au trésor ont également été ouverts.'
+                  ? `Exploit légendaire ! Non seulement les 6 phares illuminent tout l’Archipel et ont réveillé la Citadelle des Étoiles ainsi que le Petit Dragon Céleste, mais les ${totalStars.max} ⭐ du programme (dont tous les Niveaux 3) ont également été décrochées.`
                   : 'La brume est entièrement dissipée ! En rallumant les 6 phares de l’Archipel, tu as réveillé la Citadelle des Étoiles et le Petit Dragon Céleste.'}
               </p>
             </div>
           </div>
 
           {/* Statistiques clés */}
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
             <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-3 text-center dark:border-slate-800 dark:bg-slate-950/50">
               <div className="flex items-center justify-center gap-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
                 <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />
@@ -134,14 +134,6 @@ export function QuestDiplomaModal({ state, quest, onClose }: QuestDiplomaModalPr
               </div>
               <div className="mt-1 text-lg font-extrabold text-amber-600 dark:text-amber-300">
                 {quest.litCount} / {quest.totalLighthouses}
-              </div>
-            </div>
-            <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-3 text-center dark:border-slate-800 dark:bg-slate-950/50">
-              <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                🧰 Coffres
-              </div>
-              <div className="mt-1 text-lg font-extrabold text-emerald-600 dark:text-emerald-300">
-                {quest.openedChestsCount} / {quest.totalChests}
               </div>
             </div>
             <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-3 text-center dark:border-slate-800 dark:bg-slate-950/50">
@@ -174,9 +166,11 @@ export function QuestDiplomaModal({ state, quest, onClose }: QuestDiplomaModalPr
                       {b.mathSubtitle}
                     </div>
                   </div>
-                  <div className="flex shrink-0 items-center gap-1.5 text-xs font-bold">
+                  <div className="flex shrink-0 items-center gap-2 text-xs font-bold">
+                    <span className="text-amber-700 dark:text-amber-300">
+                      {b.starsEarned}/{b.maxStars} ⭐
+                    </span>
                     <span title="Phare">{b.lighthouseLit ? '🔦' : '🏮'}</span>
-                    <span title="Coffre">{b.chestOpened ? '✨' : '🧰'}</span>
                   </div>
                 </div>
               ))}

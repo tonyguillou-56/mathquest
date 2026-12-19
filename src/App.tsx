@@ -7,7 +7,7 @@ import {
   getIslandById,
   getIslandForModule,
   getMainQuestProgress,
-  openEligibleChests,
+  isLevelUnlocked,
   setLastVisitedIsland,
 } from './core/adventure';
 import {
@@ -48,7 +48,6 @@ import {
 } from './core/progression';
 import { ACTIVE_MODULES, getModuleById } from './core/registry';
 import {
-  playChestOpened,
   playDailyQuestCompleted,
   playLevelUp,
   playLighthouseLit,
@@ -72,7 +71,6 @@ import type {
   AppState,
   AuthSession,
   BadgeId,
-  ChestOpenedEvent,
   ColorPaletteId,
   Difficulty,
   DriveSyncConfig,
@@ -1256,31 +1254,6 @@ export default function App() {
     });
   };
 
-  const handleClaimEligibleChests = () => {
-    if (!activeRecord) return;
-    let openedAny = false;
-    const updated = updateActiveUserState((prev) => {
-      const res = openEligibleChests(prev);
-      if (res.chestsOpened.length > 0) {
-        openedAny = true;
-      }
-      return res.state;
-    });
-    if (openedAny) {
-      playChestOpened(appState.settings.soundEnabled);
-      fireConfetti({
-        particleCount: 80,
-        spread: 80,
-        origin: { y: 0.7 },
-        colors: ['#f59e0b', '#10b981', '#fde047'],
-        disableForReducedMotion: true,
-      });
-      if (updated && driveConfig.scriptUrl.trim() && driveConfig.autoSync) {
-        void syncRecordToDrive(updated, driveConfig);
-      }
-    }
-  };
-
   const handleAttemptRecorded = (
     attempt: SessionAttempt,
     isRetrySession: boolean,
@@ -1313,7 +1286,6 @@ export default function App() {
       newBadges: outcome.newBadges,
       starGain: outcome.starGain,
       newSpecies: outcome.newSpecies,
-      chestsOpened: outcome.chestsOpened,
       leveledUp: nextLevel > prevLevel,
     };
   };
@@ -1377,7 +1349,6 @@ export default function App() {
             onOpenRewards={() => navigateView({ name: 'rewards' })}
             onStartLighthouse={handleStartLighthouse}
             onStartDailyQuest={handleStartDailyQuest}
-            onClaimEligibleChests={handleClaimEligibleChests}
           />
         )}
 
@@ -1503,20 +1474,12 @@ export default function App() {
                   .filter((s) => s.naturallyUnlocked && !beforeUnlocked.has(s.island.id))
                   .map((s) => s.island.id);
 
-                const mergedChestsMap = new Map<IslandId, ChestOpenedEvent>();
-                for (const c of [...sessionRewards.chestsOpened, ...completion.chestsOpened]) {
-                  mergedChestsMap.set(c.islandId, c);
-                }
-                const mergedChests = Array.from(mergedChestsMap.values());
-
                 const levelBeforeFinish = getLevelInfo(latestState.progression.xp).level;
                 const levelAfterFinish = getLevelInfo(stateWithHistory.progression.xp).level;
                 const finishSoundEnabled = latestState.settings.soundEnabled;
 
                 if (completion.lighthouseOutcome?.newlyLit) {
                   playLighthouseLit(finishSoundEnabled);
-                } else if (completion.chestsOpened.length > 0) {
-                  playChestOpened(finishSoundEnabled);
                 } else if (completion.dailyQuestOutcome?.newlyCompletedToday) {
                   playDailyQuestCompleted(finishSoundEnabled);
                 } else if (levelAfterFinish > levelBeforeFinish) {
@@ -1528,7 +1491,6 @@ export default function App() {
                 if (
                   completion.lighthouseOutcome?.newlyLit ||
                   completion.dailyQuestOutcome?.newlyCompletedToday ||
-                  mergedChests.length > 0 ||
                   newlyUnlockedIslandIds.length > 0
                 ) {
                   fireConfetti({
@@ -1551,7 +1513,6 @@ export default function App() {
                   newSpecies: Array.from(
                     new Set([...sessionRewards.newSpecies, ...completion.newSpecies]),
                   ),
-                  ...(mergedChests.length > 0 ? { chestsOpened: mergedChests } : {}),
                   ...(completion.lighthouseOutcome
                     ? { lighthouseOutcome: completion.lighthouseOutcome }
                     : {}),
@@ -1589,51 +1550,83 @@ export default function App() {
             />
           )}
 
-          {view.name === 'summary' && activeRecord && (
-            <SummaryScreen
-              summary={view.summary}
-              studentName={appState.profile.name}
-              mascotName={activeMascotName}
-              equippedAccessory={appState.progression.equippedAccessory}
-              equippedSpecies={activeSpecies}
-              rewardReport={view.rewardReport}
-              appState={appState}
-              questProgress={getMainQuestProgress(appState)}
-              newlyUnlockedIslandIds={view.newlyUnlockedIslandIds}
-              isLighthouse={Boolean(view.lighthouseIslandId)}
-              isDailyQuest={Boolean(view.dailyQuestLength)}
-              driveSyncNotice={summaryDriveNotice}
-              onOpenRewards={() => navigateView({ name: 'rewards' })}
-              onRetryMistakes={(mistakes) =>
-                navigateView({
-                  name: 'exercise',
-                  sessionKey: Date.now(),
-                  module: view.module,
-                  difficulty: view.difficulty,
-                  mode: view.mode,
-                  length: mistakes.length as SessionLength,
-                  startedAt: new Date().toISOString(),
-                  startLevel: getLevelInfo(appState.progression.xp).level,
-                  startUnlockedIslandIds: getNaturallyUnlockedIslandIds(appState),
-                  retryQueue: mistakes,
-                })
-              }
-              onRetryLighthouse={
-                view.lighthouseIslandId
-                  ? () => handleStartLighthouse(view.lighthouseIslandId!)
-                  : undefined
-              }
-              onRetryDailyQuest={
-                view.dailyQuestLength
-                  ? () => handleStartDailyQuest(view.dailyQuestLength!)
-                  : undefined
-              }
-              onNewSession={() =>
-                navigateView({ name: 'setup', module: view.module }, 'replace')
-              }
-              onGoHome={() => navigateView({ name: 'home' }, 'replace')}
-            />
-          )}
+          {view.name === 'summary' && activeRecord && (() => {
+            const candidateNextDiff =
+              !view.lighthouseIslandId && !view.dailyQuestLength && view.difficulty < 3
+                ? ((view.difficulty + 1) as 2 | 3)
+                : undefined;
+            const nextLevelDifficulty =
+              candidateNextDiff &&
+              isLevelUnlocked(appState, view.module.id, candidateNextDiff).unlocked
+                ? candidateNextDiff
+                : undefined;
+
+            return (
+              <SummaryScreen
+                summary={view.summary}
+                studentName={appState.profile.name}
+                mascotName={activeMascotName}
+                equippedAccessory={appState.progression.equippedAccessory}
+                equippedSpecies={activeSpecies}
+                rewardReport={view.rewardReport}
+                appState={appState}
+                questProgress={getMainQuestProgress(appState)}
+                newlyUnlockedIslandIds={view.newlyUnlockedIslandIds}
+                isLighthouse={Boolean(view.lighthouseIslandId)}
+                isDailyQuest={Boolean(view.dailyQuestLength)}
+                driveSyncNotice={summaryDriveNotice}
+                nextLevelDifficulty={nextLevelDifficulty}
+                onStartNextLevel={
+                  nextLevelDifficulty
+                    ? () =>
+                        navigateView(
+                          {
+                            name: 'exercise',
+                            sessionKey: Date.now(),
+                            module: view.module,
+                            difficulty: nextLevelDifficulty,
+                            mode: view.mode,
+                            length: 5,
+                            startedAt: new Date().toISOString(),
+                            startLevel: getLevelInfo(appState.progression.xp).level,
+                            startUnlockedIslandIds: getNaturallyUnlockedIslandIds(appState),
+                          },
+                          'replace',
+                        )
+                    : undefined
+                }
+                onOpenRewards={() => navigateView({ name: 'rewards' })}
+                onRetryMistakes={(mistakes) =>
+                  navigateView({
+                    name: 'exercise',
+                    sessionKey: Date.now(),
+                    module: view.module,
+                    difficulty: view.difficulty,
+                    mode: view.mode,
+                    length: mistakes.length as SessionLength,
+                    startedAt: new Date().toISOString(),
+                    startLevel: getLevelInfo(appState.progression.xp).level,
+                    startUnlockedIslandIds: getNaturallyUnlockedIslandIds(appState),
+                    retryQueue: mistakes,
+                  })
+                }
+                onRetryLighthouse={
+                  view.lighthouseIslandId
+                    ? () => handleStartLighthouse(view.lighthouseIslandId!)
+                    : undefined
+                }
+                onRetryDailyQuest={
+                  view.dailyQuestLength
+                    ? () => handleStartDailyQuest(view.dailyQuestLength!)
+                    : undefined
+                }
+                onNewSession={() =>
+                  navigateView({ name: 'setup', module: view.module }, 'replace')
+                }
+                onGoHome={() => navigateView({ name: 'home' }, 'replace')}
+              />
+            );
+          })()}
         </Suspense>
       </main>
 

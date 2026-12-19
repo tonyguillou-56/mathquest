@@ -76,7 +76,7 @@ export function appendSessionToState(state: AppState, summary: SessionSummary): 
 
 function formatMasteryCell(info: LevelMasteryInfo): string {
   if (info.count === 0) return '—';
-  const starsStr = '⭐'.repeat(info.stars) + '☆'.repeat(3 - info.stars);
+  const starsStr = '⭐'.repeat(info.stars) + '☆'.repeat(Math.max(0, info.maxStars - info.stars));
   return `${starsStr} (${info.recentAccuracy ?? 0} % • ${info.count} q.)`;
 }
 
@@ -111,7 +111,7 @@ export function buildUserProfileMarkdown(record: UserProfileRecord): string {
     'type: profil-maths',
     `eleve: ${escapeYaml(studentName)}`,
     `id: ${escapeYaml(record.id)}`,
-    'niveau: 5eme',
+    'niveau: college',
     `derniere_mise_a_jour: ${updatedDate}`,
     `xp: ${state.progression.xp}`,
     `niveau_mochi: ${levelInfo.level}`,
@@ -123,7 +123,6 @@ export function buildUserProfileMarkdown(record: UserProfileRecord): string {
     `etoiles_max: ${totalStars.max}`,
     `iles_debloquees: ${advSummary.unlockedIslandsCount}`,
     `phares_allumes: ${advSummary.litLighthousesCount}`,
-    `coffres_ouverts: ${advSummary.openedChestsCount}`,
     `quete_statut: ${escapeYaml(questYamlStatus)}`,
     `exercices_reussis: ${state.stats.totalCorrect}`,
     `exercices_tentes: ${state.stats.totalAnswered}`,
@@ -134,18 +133,18 @@ export function buildUserProfileMarkdown(record: UserProfileRecord): string {
     `badges_debloques: ${badgeCount}`,
     'tags:',
     '  - maths',
-    '  - 5eme',
+    '  - college',
     '  - suivi-eleve',
     '---',
     '',
-    `# Suivi MathQuest 5ème — ${studentName}`,
+    `# Suivi MathQuest Collège — ${studentName}`,
     '',
     `> [!summary] Tableau de bord (${updatedDate})`,
     `> - **Élève :** ${studentName}`,
     `> - **Compagnon :** ${mascotName} (${activeSpeciesMeta.label}) — Niveau ${levelInfo.level} (*${levelInfo.rankTitle}*)`,
     `> - **Compagnons :** ${state.progression.unlockedSpecies.length} / ${SPECIES_CATALOG.length} débloqués`,
     `> - **Étoiles :** ${totalStars.earned} / ${totalStars.max} ⭐`,
-    `> - **Aventure :** ${advSummary.unlockedIslandsCount} / ${advSummary.totalIslands} îles débloquées • ${advSummary.litLighthousesCount} / ${advSummary.totalIslands} phares allumés • ${advSummary.openedChestsCount} / ${advSummary.totalIslands} coffres ouverts`,
+    `> - **Aventure :** ${advSummary.unlockedIslandsCount} / ${advSummary.totalIslands} îles débloquées • ${advSummary.litLighthousesCount} / ${advSummary.totalIslands} phares allumés`,
     `> - **Quête des 6 Phares :** ${questProgress.victoryTitle ? `${questProgress.victoryTitle} (${questProgress.litCount}/${questProgress.totalLighthouses} phares)` : `${questProgress.litCount} / ${questProgress.totalLighthouses} phares allumés`}`,
     `> - **Expérience :** ${state.progression.xp} XP • ${state.progression.bamboos} bambous`,
     `> - **Réussite globale :** ${state.stats.totalCorrect} / ${state.stats.totalAnswered} (${globalRate} %)`,
@@ -157,8 +156,8 @@ export function buildUserProfileMarkdown(record: UserProfileRecord): string {
     '',
     '## Avancement dans l’Archipel',
     '',
-    '| Île | Voie | Statut | Étoiles | Phare | Coffre (75 %) |',
-    '| :--- | :--- | :--- | :---: | :---: | :---: |',
+    '| Île | Voie | Statut | Étoiles | Phare |',
+    '| :--- | :--- | :--- | :---: | :---: |',
     ...islandStatuses.map((st) => {
       const statusLabel = st.freeAccessUnlocked
         ? 'Accès libre'
@@ -168,13 +167,10 @@ export function buildUserProfileMarkdown(record: UserProfileRecord): string {
             ? 'Accès révision'
             : 'Verrouillée';
       const lighthouseLabel = st.lighthouseLit ? 'Allumé' : 'Éteint';
-      const chestLabel = st.chestOpened
-        ? 'Ouvert'
-        : `Fermé (${st.starsEarned}/${st.island.chestThreshold} ⭐)`;
-      return `| ${st.island.code} — ${st.island.name} (${st.island.mathSubtitle}) | ${st.island.routeLabel} | ${statusLabel} | ${st.starsEarned}/${st.maxStars} ⭐ | ${lighthouseLabel} | ${chestLabel} |`;
+      return `| ${st.island.code} — ${st.island.name} (${st.island.mathSubtitle}) | ${st.island.routeLabel} | ${statusLabel} | ${st.starsEarned}/${st.maxStars} ⭐ | ${lighthouseLabel} |`;
     }),
     '',
-    '## Maîtrise par chapitre (5ème)',
+    '## Maîtrise par chapitre (Collège)',
     '',
     '| Chapitre | Niv. 1 | Niv. 2 | Niv. 3 | Global |',
     '| :--- | :---: | :---: | :---: | :---: |',

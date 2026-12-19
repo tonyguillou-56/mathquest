@@ -1,4 +1,4 @@
-# Synchronisation Google Drive & Mise en ligne (MathQuest 5ème)
+# Synchronisation Google Drive & Mise en ligne (MathQuest Collège)
 
 Ce guide explique comment :
 1. Mettre en place le script Google Apps Script qui crée et met à jour automatiquement un fichier `<Prenom>.md` (Obsidian) + un fichier `_sync/<id>.json` par élève dans votre Google Drive.
@@ -9,7 +9,7 @@ Ce guide explique comment :
 ## Partie 1 — Configurer le dossier Google Drive et Apps Script (2 min)
 
 ### 1. Créer le dossier sur Google Drive
-1. Ouvrez [Google Drive](https://drive.google.com) et créez un dossier (par exemple `MathQuest-5eme`).
+1. Ouvrez [Google Drive](https://drive.google.com) et créez un dossier (par exemple `MathQuest-College`).
 2. Ouvrez ce dossier et copiez son **ID** dans l’URL du navigateur :
    `https://drive.google.com/drive/folders/1AbCDefGhIjKlMnOpQrStUvWxYz`
    → L’ID est `1AbCDefGhIjKlMnOpQrStUvWxYz`.
@@ -30,7 +30,7 @@ Ce guide explique comment :
 
 ---
 
-## Partie 2 — Relier l’application MathQuest 5ème
+## Partie 2 — Relier l’application MathQuest Collège
 
 1. Ouvrez l’application et cliquez sur l’icône **Réglages** (roue dentée) ou sur **Configurer Google Drive** depuis l’écran d’accueil des profils.
 2. Collez l’URL `.../exec` dans **URL du Google Apps Script**.
@@ -49,7 +49,7 @@ Ce guide explique comment :
 ### Option 1 — GitHub Pages (automatique à chaque mise à jour)
 Le workflow `.github/workflows/deploy-pages.yml` est déjà prêt dans ce projet.
 
-1. Sur [github.com/new](https://github.com/new), créez un dépôt (par exemple `mathquest-5eme`, **Public** pour profiter gratuitement de GitHub Pages).
+1. Sur [github.com/new](https://github.com/new), créez un dépôt (par exemple `mathquest-college`, **Public** pour profiter gratuitement de GitHub Pages).
 2. Dans un terminal à la racine du projet :
    ```powershell
    git init
@@ -57,7 +57,7 @@ Le workflow `.github/workflows/deploy-pages.yml` est déjà prêt dans ce projet
    git config user.name "Votre Nom"
    git config user.email "votre.email@exemple.com"
    git add .
-   git commit -m "Initialisation MathQuest 5eme"
+   git commit -m "Initialisation MathQuest College"
    git remote add origin https://github.com/<votre-pseudo>/<nom-du-depot>.git
    git push -u origin main
    ```

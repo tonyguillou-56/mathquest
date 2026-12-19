@@ -68,7 +68,7 @@ describe('obsidianExport', () => {
     const md = buildObsidianMarkdown(summary, 'Jodie');
     expect(md).toContain('type: suivi-maths');
     expect(md).toContain('eleve: "Jodie"');
-    expect(md).toContain('niveau: 5eme');
+    expect(md).toContain('niveau: college');
     expect(md).toContain('module: vocab-operations');
     expect(md).toContain('score: 1/2');
     expect(md).toContain('taux_reussite: 50');

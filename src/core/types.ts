@@ -521,7 +521,6 @@ export interface SessionRewardReport {
   newBadges: BadgeId[];
   starsGained?: StarGainEvent[];
   newSpecies?: MascotSpeciesId[];
-  chestsOpened?: ChestOpenedEvent[];
   lighthouseOutcome?: LighthouseOutcome;
   dailyQuestOutcome?: DailyQuestOutcome;
 }

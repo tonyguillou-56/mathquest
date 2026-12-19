@@ -19,10 +19,10 @@ export default defineConfig(({ mode }) => {
         registerType: 'autoUpdate',
         includeAssets: ['favicon.svg', 'pwa-192x192.png', 'pwa-512x512.png'],
         manifest: {
-          name: 'MathQuest 5ème',
+          name: 'MathQuest Collège',
           short_name: 'MathQuest',
           description:
-            'Application d’entraînement interactif en mathématiques pour la classe de 5ème',
+            'Application d’entraînement interactif en mathématiques pour le collège (cycle 4 : 5e, 4e, 3e)',
           lang: 'fr',
           start_url: base,
           scope: base,

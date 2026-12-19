@@ -270,20 +270,6 @@ function IslandNode({
             </div>
           )}
 
-          {/* Pastille Coffre (75 %) */}
-          {status.isAccessible && (status.chestEligible || status.chestOpened) && (
-            <span
-              title={status.chestOpened ? 'Coffre ouvert' : 'Coffre prêt à ouvrir !'}
-              className={`absolute left-1 top-1 flex h-6 items-center gap-0.5 rounded-full px-1.5 text-[10px] font-extrabold shadow-sm ${
-                status.chestOpened
-                  ? 'border border-emerald-400 bg-emerald-500/95 text-white'
-                  : 'animate-chest-float border border-amber-300 bg-amber-400 text-slate-950'
-              }`}
-            >
-              <span aria-hidden="true">{status.chestOpened ? '✨' : '🧰'}</span>
-            </span>
-          )}
-
           {/* Voile brume & cadenas sur île verrouillée */}
           {!status.isAccessible && (
             <div
