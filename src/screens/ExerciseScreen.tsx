@@ -165,6 +165,13 @@ export function ExerciseScreen({
   const [bestSessionStreak, setBestSessionStreak] = useState(0);
   const [revealedHintCount, setRevealedHintCount] = useState(0);
   const [memoOpen, setMemoOpen] = useState(false);
+  const feedbackHeadingRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (validation) {
+      feedbackHeadingRef.current?.focus({ preventScroll: true });
+    }
+  }, [validation]);
 
   const resetInputsFor = (nextEx: Exercise) => {
     setExercise(nextEx);
@@ -357,281 +364,242 @@ export function ExerciseScreen({
   const visibleHints = progressiveHints.slice(0, revealedHintCount);
   const allHintsRevealed = revealedHintCount >= progressiveHints.length;
 
-  return (
-    <div className="space-y-4">
-      {/* Bandeau d'immersion biome Île, Quête du jour ou Ascension du Phare */}
-      {isDailyQuest ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300/80 bg-gradient-to-r from-amber-50 via-orange-50/70 to-white px-4 py-2.5 shadow-xs dark:border-amber-800/70 dark:from-amber-950/50 dark:via-slate-900 dark:to-slate-900">
-          <div>
-            <div className="text-[11px] font-extrabold uppercase tracking-wider text-amber-700 dark:text-amber-300">
-              ✨ Quête du jour • Révision adaptative
-            </div>
-            <div className="text-sm font-extrabold text-slate-900 dark:text-white">
-              {getModuleById(exercise.moduleId)?.title ?? exercise.moduleId}
-            </div>
-          </div>
-          <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900 dark:bg-amber-900/60 dark:text-amber-200">
-            {attempts.filter((a) => a.result.isCorrect).length}/{targetCount ?? 5} réussies
+  const activeTitle = isDailyQuest
+    ? (getModuleById(exercise.moduleId)?.title ?? exercise.moduleId)
+    : isLighthouse
+      ? (lighthouseIslandName ?? activeIsland?.name ?? module.title)
+      : (getModuleById(exercise.moduleId)?.title ?? module.title);
+  const barColorClass = isLighthouse
+    ? 'border-amber-400/35 bg-gradient-to-r from-slate-900 via-sky-950 to-amber-950/90 text-white shadow-sm'
+    : isDailyQuest
+      ? 'border-amber-300/80 bg-gradient-to-r from-amber-50 via-orange-50/70 to-white dark:border-amber-800/70 dark:from-amber-950/50 dark:via-slate-900 dark:to-slate-900'
+      : activeIsland
+        ? routeBannerStyles[activeIsland.route]
+        : 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900';
+
+  const isMathEditorLayout = !validation && exercise.inputKind === 'math-editor';
+
+  const promptCard = (
+    <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 dark:border-slate-800 dark:bg-slate-900">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="mq-accent-pill rounded-full px-3 py-1 text-xs font-bold">
+            {exercise.skillLabel}
           </span>
-        </div>
-      ) : isLighthouse && activeIsland ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/35 bg-gradient-to-r from-slate-900 via-sky-950 to-amber-950/90 px-4 py-2.5 text-white shadow-sm">
-          <div className="flex items-center gap-3">
-            <img
-              src={`${assetBase}assets/islands/${activeIsland.id}.webp`}
-              alt={activeIsland.name}
-              draggable={false}
-              className="h-12 w-16 shrink-0 object-contain drop-shadow"
-            />
-            <div>
-              <div className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
-                🗼 Ascension du Phare • Île {activeIsland.code}
-              </div>
-              <div className="text-sm font-extrabold sm:text-base">
-                {lighthouseIslandName ?? activeIsland.name}
-                <span className="ml-2 text-xs font-semibold text-amber-200/90">
-                  — {activeIsland.mathSubtitle}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex flex-col items-end gap-1">
-            <span className="text-xs font-bold text-amber-200">
-              {lighthouseCorrectCount} / 8 requises pour allumer le phare
+          {(isLighthouse || isDailyQuest) && (
+            <span className="rounded-full bg-sky-50 px-2.5 py-1 text-[11px] font-bold text-sky-800 dark:bg-sky-950 dark:text-sky-200">
+              {getModuleById(exercise.moduleId)?.title ?? exercise.moduleId}
             </span>
-            <div className="flex items-center gap-1" aria-label={`Jauge phare : ${lighthouseCorrectCount} réussies`}>
-              {Array.from({ length: targetCount ?? 10 }, (_, idx) => {
-                const att = attempts[idx];
-                const isThreshold = idx === 7;
-                return (
-                  <span
-                    key={idx}
-                    title={`Question ${idx + 1}${isThreshold ? ' (seuil 8/10)' : ''}`}
-                    className={`h-3 w-3 rounded-full transition ${
-                      att
-                        ? att.result.isCorrect
-                          ? 'bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.85)]'
-                          : 'bg-rose-400/50'
-                        : isThreshold
-                          ? 'border-2 border-amber-300 bg-white/15'
-                          : 'bg-white/20'
-                    }`}
-                  />
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      ) : (
-        activeIsland && (
-          <div
-            className={`flex items-center justify-between gap-3 rounded-2xl border px-3.5 py-2 ${routeBannerStyles[activeIsland.route]}`}
-          >
-            <div className="flex min-w-0 items-center gap-3">
-              <img
-                src={`${assetBase}assets/islands/${activeIsland.id}.webp`}
-                alt={activeIsland.name}
-                draggable={false}
-                className="h-11 w-14 shrink-0 object-contain drop-shadow-xs"
-              />
-              <div className="min-w-0">
-                <div className="truncate text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                  Île {activeIsland.code} • {activeIsland.name} — {activeIsland.mathSubtitle}
-                </div>
-                <div className="truncate text-sm font-extrabold text-slate-900 dark:text-white">
-                  {getModuleById(exercise.moduleId)?.title ?? module.title}
-                </div>
-              </div>
-            </div>
-          </div>
-        )
-      )}
-
-      {/* Barre supérieure de progression */}
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex-1">
-          <div className="mb-1 flex items-center justify-between text-xs font-bold text-slate-600 dark:text-slate-300">
-            <span>
-              {isRetrySession
-                ? `Révision des erreurs • ${questionIndex + 1} / ${targetCount}`
-                : isDailyQuest
-                  ? `✨ Quête du jour • ${questionIndex + 1} / ${targetCount}`
-                  : isLighthouse
-                    ? `🔦 Phare — ${lighthouseIslandName} • ${questionIndex + 1} / ${targetCount}`
-                    : targetCount !== null
-                      ? `Question ${questionIndex + 1} sur ${targetCount}`
-                      : `Question ${questionIndex + 1} (mode libre)`}
-            </span>
-            <span className="rounded-md bg-slate-200/80 px-2 py-0.5 text-[11px] dark:bg-slate-800">
-              Niveau {exercise.difficulty}
-            </span>
-          </div>
-          <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
-            <div
-              className="mq-accent-progress h-full rounded-full transition-all duration-300"
-              style={{ width: `${Math.max(5, progressPct)}%` }}
-            />
-          </div>
-        </div>
-
-        {length === 'free' && !isRetrySession ? (
-          <button
-            type="button"
-            onClick={() =>
-              onFinishSession(attempts, bestSessionStreak, {
-                xpEarned: sessionXpEarned,
-                bamboosEarned: sessionBamboosEarned,
-                newBadges: sessionNewBadges,
-                starsGained: sessionStarsGained,
-                newSpecies: sessionNewSpecies,
-              })
-            }
-            disabled={attempts.length === 0}
-            className="flex h-10 items-center gap-1.5 rounded-xl bg-slate-900 px-3 text-xs font-bold text-white transition hover:bg-slate-700 disabled:opacity-40 dark:bg-slate-100 dark:text-slate-900"
-          >
-            <Flag className="h-3.5 w-3.5" />
-            <span>Terminer ({attempts.length})</span>
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={onAbort}
-            className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
-          >
-            Quitter
-          </button>
-        )}
-      </div>
-
-      {/* Petit mot de la mascotte */}
-      {(() => {
-        let mood: PandaMood = currentStreak >= 3 ? 'excited' : 'idle';
-        let message =
-          currentStreak >= 3
-            ? `Série de ${currentStreak} ! Reste concentrée, tu es super forte !`
-            : 'Prends ton temps pour bien observer la question.';
-
-        if (validation) {
-          if (validation.isCorrect) {
-            mood = CONFETTI_MILESTONES.has(currentStreak) ? 'excited' : 'happy';
-            message = CONFETTI_MILESTONES.has(currentStreak)
-              ? `Ouah ! Palier de ${currentStreak} atteint !`
-              : 'Bien joué ! On enchaîne avec confiance.';
-          } else {
-            mood = 'encouraging';
-            message = 'Pas de souci ! Regarde les étapes ci-dessous, tu vas vite maîtriser ça.';
-          }
-        }
-
-        return (
-          <MascotBubble
-            mascotName={mascotName}
-            species={equippedSpecies}
-            accessory={equippedAccessory}
-            mood={mood}
-            message={message}
-            size="sm"
-            compact
-          />
-        );
-      })()}
-
-      {/* Carte d'énoncé */}
-      <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="mq-accent-pill rounded-full px-3 py-1 text-xs font-bold">
-              {exercise.skillLabel}
-            </span>
-            {(isLighthouse || isDailyQuest) && (
-              <span className="rounded-full bg-sky-50 px-2.5 py-1 text-[11px] font-bold text-sky-700 dark:bg-sky-950 dark:text-sky-300">
-                {getModuleById(exercise.moduleId)?.title ?? exercise.moduleId}
-              </span>
-            )}
-          </div>
-
-          {!validation && (
-            <div className="flex flex-wrap items-center gap-2">
-              {progressiveHints.length > 0 && (
-                <button
-                  type="button"
-                  disabled={allHintsRevealed}
-                  onClick={() => {
-                    playTap(soundEnabled);
-                    setRevealedHintCount((c) => Math.min(progressiveHints.length, c + 1));
-                  }}
-                  className="flex h-8 items-center gap-1.5 rounded-xl border border-amber-300/80 bg-amber-50 px-2.5 text-xs font-bold text-amber-800 transition hover:bg-amber-100 disabled:cursor-default disabled:opacity-60 dark:border-amber-700/70 dark:bg-amber-950/50 dark:text-amber-200 dark:hover:bg-amber-950"
-                >
-                  <Lightbulb className="h-3.5 w-3.5" />
-                  <span>
-                    {revealedHintCount === 0
-                      ? 'Coup de pouce'
-                      : !allHintsRevealed
-                        ? `Indice ${revealedHintCount + 1}/${progressiveHints.length}`
-                        : 'Indices affichés'}
-                  </span>
-                </button>
-              )}
-
-              {activeMemo && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    playTap(soundEnabled);
-                    setMemoOpen(true);
-                  }}
-                  className="flex h-8 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs font-bold text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-                >
-                  <BookOpen className="h-3.5 w-3.5" />
-                  <span>Mémo</span>
-                </button>
-              )}
-            </div>
           )}
         </div>
-        <p className="mt-3 text-sm font-semibold text-slate-500 dark:text-slate-400">
-          {exercise.prompt.instruction}
-        </p>
-        <div className="mt-3 rounded-2xl bg-slate-50 p-4 text-center dark:bg-slate-950/70">
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          {!validation && progressiveHints.length > 0 && (
+            <button
+              type="button"
+              disabled={allHintsRevealed}
+              onClick={() => {
+                playTap(soundEnabled);
+                setRevealedHintCount((c) => Math.min(progressiveHints.length, c + 1));
+              }}
+              className="flex min-h-11 items-center gap-1.5 rounded-xl border border-amber-300/80 bg-amber-50 px-3 text-xs font-bold text-amber-900 transition hover:bg-amber-100 disabled:cursor-default disabled:opacity-60 dark:border-amber-700/70 dark:bg-amber-950/50 dark:text-amber-200 dark:hover:bg-amber-950"
+            >
+              <Lightbulb className="h-4 w-4 shrink-0" />
+              <span>
+                {revealedHintCount === 0
+                  ? 'Coup de pouce'
+                  : !allHintsRevealed
+                    ? `Indice ${revealedHintCount + 1}/${progressiveHints.length}`
+                    : 'Indices affichés'}
+              </span>
+            </button>
+          )}
+
+          {activeMemo && (
+            <button
+              type="button"
+              onClick={() => {
+                playTap(soundEnabled);
+                setMemoOpen(true);
+              }}
+              className="flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            >
+              <BookOpen className="h-4 w-4 shrink-0" />
+              <span>Mémo</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      <p className="mt-2.5 text-sm font-semibold text-slate-600 dark:text-slate-300">
+        {exercise.prompt.instruction}
+      </p>
+
+      {exercise.inputKind !== 'cascade-steps' && (
+        <div className="mt-2.5 rounded-2xl bg-slate-50 p-3.5 text-center sm:p-4 dark:bg-slate-950/70">
           <ContentDisplay
             content={exercise.prompt.content}
             block={exercise.prompt.content.kind === 'latex'}
             className={
               exercise.prompt.content.kind === 'latex'
-                ? 'text-2xl text-slate-900 sm:text-3xl dark:text-white'
-                : 'text-lg font-bold leading-relaxed text-slate-900 sm:text-xl dark:text-white'
+                ? 'text-xl text-slate-900 sm:text-2xl dark:text-white'
+                : 'text-base font-bold leading-relaxed text-slate-900 sm:text-lg dark:text-white'
             }
           />
         </div>
-        {exercise.prompt.visual && <ExerciseVisualView visual={exercise.prompt.visual} />}
+      )}
 
-        {!validation && visibleHints.length > 0 && (
-          <div className="mt-3 space-y-2 rounded-2xl border border-amber-200/90 bg-amber-50/90 p-3.5 text-xs text-amber-950 dark:border-amber-800/80 dark:bg-amber-950/45 dark:text-amber-100">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="flex items-center gap-1.5 font-extrabold text-amber-800 dark:text-amber-300">
-                <Lightbulb className="h-4 w-4 shrink-0" />
-                <span>
-                  {visibleHints.length > 1 ? 'Coups de pouce' : 'Coup de pouce'}
+      {exercise.prompt.visual && <ExerciseVisualView visual={exercise.prompt.visual} />}
+
+      {!validation && visibleHints.length > 0 && (
+        <div className="mt-3 space-y-2 rounded-2xl border border-amber-200/90 bg-amber-50/90 p-3 text-xs text-amber-950 dark:border-amber-800/80 dark:bg-amber-950/45 dark:text-amber-100">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="flex items-center gap-1.5 font-extrabold text-amber-800 dark:text-amber-300">
+              <Lightbulb className="h-4 w-4 shrink-0" />
+              <span>{visibleHints.length > 1 ? 'Coups de pouce' : 'Coup de pouce'}</span>
+            </span>
+            <span className="text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+              Série conservée • XP légèrement ajustée
+            </span>
+          </div>
+          <ul className="space-y-1.5 pl-1">
+            {visibleHints.map((hintText, idx) => (
+              <li key={idx} className="flex items-start gap-2 leading-relaxed">
+                <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-amber-200/80 text-[10px] font-extrabold text-amber-900 dark:bg-amber-900 dark:text-amber-200">
+                  {idx + 1}
                 </span>
-              </span>
-              <span className="text-[11px] font-semibold text-amber-700 dark:text-amber-300">
-                Série conservée • XP légèrement ajustée
-              </span>
-            </div>
-            <ul className="space-y-1.5 pl-1">
-              {visibleHints.map((hintText, idx) => (
-                <li key={idx} className="flex items-start gap-2 leading-relaxed">
-                  <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-amber-200/80 text-[10px] font-extrabold text-amber-900 dark:bg-amber-900 dark:text-amber-200">
-                    {idx + 1}
+                <span>{hintText}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
+  );
+
+  return (
+    <div className="space-y-3">
+      {/* Barre supérieure compacte fusionnée (Île/Mode + Titre h1 + Progression + Quitter) */}
+      <div className={`rounded-2xl border px-3 py-2.5 sm:px-4 ${barColorClass}`}>
+        <div className="flex items-center justify-between gap-2.5">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5">
+            {activeIsland && !isDailyQuest && (
+              <img
+                src={`${assetBase}assets/islands/${activeIsland.id}.webp`}
+                alt={activeIsland.name}
+                draggable={false}
+                className="hidden h-9 w-12 shrink-0 object-contain drop-shadow-xs sm:block"
+              />
+            )}
+            <div className="min-w-0 flex-1">
+              <h1
+                className={`truncate text-sm font-extrabold sm:text-base ${
+                  isLighthouse ? 'text-white' : 'text-slate-900 dark:text-white'
+                }`}
+              >
+                {activeTitle}
+              </h1>
+              <div
+                className={`flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-bold ${
+                  isLighthouse ? 'text-amber-200' : 'text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                <span>
+                  {isRetrySession
+                    ? `Révision • ${questionIndex + 1}/${targetCount}`
+                    : isDailyQuest
+                      ? `Quête • ${questionIndex + 1}/${targetCount}`
+                      : isLighthouse
+                        ? `Phare • ${questionIndex + 1}/${targetCount} (${lighthouseCorrectCount}/8)`
+                        : targetCount !== null
+                          ? `Q ${questionIndex + 1}/${targetCount}`
+                          : `Q ${questionIndex + 1} (libre)`}
+                </span>
+                <span
+                  className={`rounded-md px-1.5 py-0.5 text-[10px] ${
+                    isLighthouse
+                      ? 'bg-white/15 text-amber-100'
+                      : 'bg-slate-200/80 text-slate-700 dark:bg-slate-800 dark:text-slate-200'
+                  }`}
+                >
+                  Niv. {exercise.difficulty}
+                </span>
+                {currentStreak >= 3 && (
+                  <span className={isLighthouse ? 'text-amber-300' : 'mq-accent-text'}>
+                    🔥 Série {currentStreak}
                   </span>
-                  <span>{hintText}</span>
-                </li>
-              ))}
-            </ul>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {length === 'free' && !isRetrySession ? (
+            <button
+              type="button"
+              onClick={() =>
+                onFinishSession(attempts, bestSessionStreak, {
+                  xpEarned: sessionXpEarned,
+                  bamboosEarned: sessionBamboosEarned,
+                  newBadges: sessionNewBadges,
+                  starsGained: sessionStarsGained,
+                  newSpecies: sessionNewSpecies,
+                })
+              }
+              disabled={attempts.length === 0}
+              className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 text-xs font-bold text-white transition hover:bg-slate-700 disabled:opacity-40 dark:bg-slate-100 dark:text-slate-900"
+            >
+              <Flag className="h-3.5 w-3.5" />
+              <span>Terminer ({attempts.length})</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onAbort}
+              className={`min-h-11 shrink-0 rounded-xl border px-3.5 text-xs font-semibold transition ${
+                isLighthouse
+                  ? 'border-white/25 bg-white/10 text-white hover:bg-white/20'
+                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
+              }`}
+            >
+              Quitter
+            </button>
+          )}
+        </div>
+
+        {isLighthouse ? (
+          <div
+            className="mt-2 flex items-center gap-1.5"
+            aria-label={`Jauge phare : ${lighthouseCorrectCount} réussies sur 8 requises`}
+          >
+            {Array.from({ length: targetCount ?? 10 }, (_, idx) => {
+              const att = attempts[idx];
+              const isThreshold = idx === 7;
+              return (
+                <span
+                  key={idx}
+                  title={`Question ${idx + 1}${isThreshold ? ' (seuil 8/10)' : ''}`}
+                  className={`h-2.5 flex-1 rounded-full transition ${
+                    att
+                      ? att.result.isCorrect
+                        ? 'bg-amber-400 shadow-[0_0_6px_rgba(251,191,36,0.7)]'
+                        : 'bg-rose-400/60'
+                      : isThreshold
+                        ? 'border border-amber-300 bg-white/20'
+                        : 'bg-white/20'
+                  }`}
+                />
+              );
+            })}
+          </div>
+        ) : (
+          <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200/90 dark:bg-slate-800">
+            <div
+              className="mq-accent-progress h-full rounded-full transition-all duration-300"
+              style={{ width: `${progressPct > 0 ? Math.max(4, progressPct) : 0}%` }}
+            />
           </div>
         )}
-      </section>
+      </div>
 
       {/* Chrono bienveillant optionnel */}
       {timerEnabled && exercise.inputConfig?.softTimerSeconds && !validation && (
@@ -645,10 +613,11 @@ export function ExerciseScreen({
         />
       )}
 
-      {/* Zone de réponse dynamique selon inputKind */}
-      {!validation && (
-        <section>
-          {exercise.inputKind === 'math-editor' ? (
+      {/* Énoncé + Zone de réponse (split 2 colonnes sur lg: pour MathEditor) */}
+      {isMathEditorLayout ? (
+        <div className="grid gap-3 lg:grid-cols-12 lg:items-start">
+          <div className="lg:col-span-5">{promptCard}</div>
+          <section className="lg:col-span-7">
             <MathEditor
               tokens={tokens}
               cursor={cursor}
@@ -667,74 +636,109 @@ export function ExerciseScreen({
               allowPowers={exercise.inputConfig?.allowPowers ?? false}
               placeholder={exercise.inputConfig?.placeholder}
             />
-          ) : exercise.inputKind === 'choice-cards' ? (
-            <ChoiceCardsInput
-              choices={exercise.inputConfig?.choices ?? []}
-              selectedId={selectedChoiceId}
-              onSelect={setSelectedChoiceId}
-              onSubmit={() => handleSubmit()}
-              onTapSound={() => playTap(soundEnabled)}
-              columns={exercise.inputConfig?.choiceColumns}
-            />
-          ) : exercise.inputKind === 'multi-select' ? (
-            <MultiSelectChipsInput
-              options={exercise.inputConfig?.multiSelectOptions ?? []}
-              selectedIds={selectedMultiIds}
-              onChange={setSelectedMultiIds}
-              onSubmit={() => handleSubmit()}
-              onTapSound={() => playTap(soundEnabled)}
-              allowEmpty={exercise.inputConfig?.allowEmptySelection ?? false}
-            />
-          ) : exercise.inputKind === 'number-line' && exercise.inputConfig?.numberLine ? (
-            <NumberLineInput
-              config={exercise.inputConfig.numberLine}
-              value={selectedLineValue}
-              onChange={setSelectedLineValue}
-              onSubmit={() => handleSubmit()}
-              onTapSound={() => playTap(soundEnabled)}
-            />
-          ) : exercise.inputKind === 'cartesian-grid' && exercise.inputConfig?.cartesianGrid ? (
-            <CartesianGridInput
-              config={exercise.inputConfig.cartesianGrid}
-              value={selectedPoint}
-              onChange={setSelectedPoint}
-              onSubmit={() => handleSubmit()}
-              onTapSound={() => playTap(soundEnabled)}
-            />
-          ) : exercise.inputKind === 'cascade-steps' ? (
-            <CascadeStepsInput
-              key={exercise.id}
-              steps={exercise.inputConfig?.cascadeSteps ?? []}
-              onComplete={(ans) => handleSubmit(ans)}
-              onTapSound={() => playTap(soundEnabled)}
-              onStepFeedbackSound={(ok) =>
-                ok ? playCorrect(soundEnabled) : playIncorrect(soundEnabled)
-              }
-            />
-          ) : (
-            <WordBricksInput
-              availableBricks={exercise.inputConfig?.bricks ?? []}
-              selectedBricks={selectedBricks}
-              onChange={setSelectedBricks}
-              onSubmit={() => handleSubmit()}
-              onTapSound={() => playTap(soundEnabled)}
-              placeholder={exercise.inputConfig?.bricksPlaceholder}
-              bankLabel={exercise.inputConfig?.bricksBankLabel}
-              submitLabel={exercise.inputConfig?.bricksSubmitLabel}
-            />
+          </section>
+        </div>
+      ) : (
+        <>
+          {promptCard}
+          {!validation && (
+            <section>
+              {exercise.inputKind === 'choice-cards' ? (
+                <ChoiceCardsInput
+                  choices={exercise.inputConfig?.choices ?? []}
+                  selectedId={selectedChoiceId}
+                  onSelect={setSelectedChoiceId}
+                  onSubmit={() => handleSubmit()}
+                  onTapSound={() => playTap(soundEnabled)}
+                  columns={exercise.inputConfig?.choiceColumns}
+                />
+              ) : exercise.inputKind === 'multi-select' ? (
+                <MultiSelectChipsInput
+                  options={exercise.inputConfig?.multiSelectOptions ?? []}
+                  selectedIds={selectedMultiIds}
+                  onChange={setSelectedMultiIds}
+                  onSubmit={() => handleSubmit()}
+                  onTapSound={() => playTap(soundEnabled)}
+                  allowEmpty={exercise.inputConfig?.allowEmptySelection ?? false}
+                />
+              ) : exercise.inputKind === 'number-line' && exercise.inputConfig?.numberLine ? (
+                <NumberLineInput
+                  config={exercise.inputConfig.numberLine}
+                  value={selectedLineValue}
+                  onChange={setSelectedLineValue}
+                  onSubmit={() => handleSubmit()}
+                  onTapSound={() => playTap(soundEnabled)}
+                />
+              ) : exercise.inputKind === 'cartesian-grid' && exercise.inputConfig?.cartesianGrid ? (
+                <CartesianGridInput
+                  config={exercise.inputConfig.cartesianGrid}
+                  value={selectedPoint}
+                  onChange={setSelectedPoint}
+                  onSubmit={() => handleSubmit()}
+                  onTapSound={() => playTap(soundEnabled)}
+                />
+              ) : exercise.inputKind === 'cascade-steps' ? (
+                <CascadeStepsInput
+                  key={exercise.id}
+                  steps={exercise.inputConfig?.cascadeSteps ?? []}
+                  onComplete={(ans) => handleSubmit(ans)}
+                  onTapSound={() => playTap(soundEnabled)}
+                  onStepFeedbackSound={(ok) =>
+                    ok ? playCorrect(soundEnabled) : playIncorrect(soundEnabled)
+                  }
+                />
+              ) : (
+                <WordBricksInput
+                  availableBricks={exercise.inputConfig?.bricks ?? []}
+                  selectedBricks={selectedBricks}
+                  onChange={setSelectedBricks}
+                  onSubmit={() => handleSubmit()}
+                  onTapSound={() => playTap(soundEnabled)}
+                  placeholder={exercise.inputConfig?.bricksPlaceholder}
+                  bankLabel={exercise.inputConfig?.bricksBankLabel}
+                  submitLabel={exercise.inputConfig?.bricksSubmitLabel}
+                />
+              )}
+            </section>
           )}
-        </section>
+        </>
       )}
 
       {/* Feedback immédiat & décomposition */}
       {validation && (
         <section
-          className={`rounded-3xl border p-5 shadow-sm ${
+          className={`rounded-3xl border p-4 shadow-sm sm:p-5 ${
             validation.isCorrect
               ? 'animate-pop-in border-emerald-300 bg-emerald-50/90 dark:border-emerald-800 dark:bg-emerald-950/40'
               : 'animate-gentle-shake border-rose-300 bg-rose-50/90 dark:border-rose-800 dark:bg-rose-950/40'
           }`}
         >
+          <div className="mb-3">
+            {(() => {
+              let mood: PandaMood = validation.isCorrect ? 'happy' : 'encouraging';
+              let message = validation.isCorrect
+                ? currentStreak >= 3
+                  ? `Série de ${currentStreak} ! Garde le cap, tu gères !`
+                  : 'Bien joué ! On enchaîne avec confiance.'
+                : 'Pas de souci ! Regarde les étapes ci-dessous, tu vas vite maîtriser ça.';
+              if (validation.isCorrect && CONFETTI_MILESTONES.has(currentStreak)) {
+                mood = 'excited';
+                message = `Ouah ! Palier de ${currentStreak} atteint !`;
+              }
+              return (
+                <MascotBubble
+                  mascotName={mascotName}
+                  species={equippedSpecies}
+                  accessory={equippedAccessory}
+                  mood={mood}
+                  message={message}
+                  size="sm"
+                  compact
+                />
+              );
+            })()}
+          </div>
+
           <div className="flex items-start gap-3">
             {validation.isCorrect ? (
               <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-emerald-600 dark:text-emerald-400" />
@@ -742,19 +746,23 @@ export function ExerciseScreen({
               <XCircle className="mt-0.5 h-6 w-6 shrink-0 text-rose-600 dark:text-rose-400" />
             )}
             <div className="flex-1 space-y-2">
-              <h3
-                className={`text-base font-extrabold ${
-                  validation.isCorrect
-                    ? 'text-emerald-900 dark:text-emerald-200'
-                    : 'text-rose-900 dark:text-rose-200'
-                }`}
-              >
-                {validation.feedback}
-              </h3>
+              <div role="status" aria-live="polite" aria-atomic="true">
+                <h2
+                  ref={feedbackHeadingRef}
+                  tabIndex={-1}
+                  className={`text-base font-extrabold focus:outline-none ${
+                    validation.isCorrect
+                      ? 'text-emerald-900 dark:text-emerald-200'
+                      : 'text-rose-900 dark:text-rose-200'
+                  }`}
+                >
+                  {validation.feedback}
+                </h2>
+              </div>
 
               {lastReward && (
                 <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                  <span className="rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-bold text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200">
+                  <span className="mq-accent-pill rounded-full px-2.5 py-0.5 text-xs font-bold">
                     +{lastReward.xpDelta} XP
                   </span>
                   {lastReward.bambooDelta > 0 && (

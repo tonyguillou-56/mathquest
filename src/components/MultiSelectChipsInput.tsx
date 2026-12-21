@@ -74,8 +74,8 @@ export function MultiSelectChipsInput({
               onClick={() => toggle(option.id)}
               className={`flex min-h-18 flex-col items-center justify-center gap-1 rounded-2xl border-2 px-2 py-3 text-center transition active:scale-95 disabled:opacity-50 ${
                 isSelected
-                  ? 'border-indigo-600 bg-indigo-50 text-indigo-950 shadow-md ring-2 ring-indigo-500/20 dark:border-indigo-400 dark:bg-indigo-950/70 dark:text-white'
-                  : 'border-slate-200 bg-white text-slate-800 shadow-xs hover:border-indigo-300 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100'
+                  ? 'mq-accent-card-active text-slate-950 dark:text-white'
+                  : 'mq-accent-card-hover border-slate-200 bg-white text-slate-800 shadow-xs dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100'
               }`}
             >
               <div className="text-xl font-extrabold sm:text-2xl">
@@ -86,7 +86,7 @@ export function MultiSelectChipsInput({
                   {option.subtitle}
                 </span>
               )}
-              <span className="mt-0.5 text-indigo-600 dark:text-indigo-400">
+              <span className="mq-accent-text mt-0.5">
                 {isSelected ? (
                   <CheckSquare className="h-4 w-4" />
                 ) : (
@@ -115,7 +115,7 @@ export function MultiSelectChipsInput({
           type="button"
           disabled={disabled || (!allowEmpty && selectedIds.length === 0)}
           onClick={onSubmit}
-          className="flex h-13 flex-1 items-center justify-center gap-2 rounded-xl bg-indigo-600 text-base font-bold text-white shadow-md shadow-indigo-600/20 transition hover:bg-indigo-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 disabled:shadow-none dark:disabled:bg-slate-800 dark:disabled:text-slate-500"
+          className="mq-accent-btn flex h-12 flex-1 items-center justify-center gap-2 rounded-xl text-base font-bold shadow-md transition active:scale-[0.99] disabled:cursor-not-allowed"
         >
           <Check className="h-5 w-5" />
           <span>

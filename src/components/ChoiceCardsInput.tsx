@@ -58,6 +58,7 @@ export function ChoiceCardsInput({
               key={option.id}
               type="button"
               disabled={disabled}
+              aria-label={option.subtitle ? `${option.content.value} — ${option.subtitle}` : option.content.value}
               onClick={() => {
                 if (disabled) return;
                 onTapSound?.();
@@ -66,8 +67,8 @@ export function ChoiceCardsInput({
               aria-pressed={selected}
               className={`flex min-h-18 flex-col items-center justify-center rounded-2xl border-2 px-4 py-3 text-center transition active:scale-[0.98] disabled:opacity-50 ${
                 selected
-                  ? 'border-indigo-600 bg-indigo-50/90 text-indigo-950 shadow-md ring-2 ring-indigo-500/25 dark:border-indigo-400 dark:bg-indigo-950/70 dark:text-white'
-                  : 'border-slate-200 bg-white text-slate-900 shadow-sm hover:border-indigo-300 hover:bg-indigo-50/30 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-indigo-600'
+                  ? 'mq-accent-card-active text-slate-950 dark:text-white'
+                  : 'mq-accent-card-hover border-slate-200 bg-white text-slate-900 shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100'
               }`}
             >
               <div
@@ -93,7 +94,7 @@ export function ChoiceCardsInput({
         type="button"
         disabled={disabled || selectedId === null}
         onClick={onSubmit}
-        className="flex h-13 w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 text-base font-bold text-white shadow-md shadow-indigo-600/20 transition hover:bg-indigo-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 disabled:shadow-none dark:disabled:bg-slate-800 dark:disabled:text-slate-500"
+        className="mq-accent-btn flex h-12 w-full items-center justify-center gap-2 rounded-xl text-base font-bold shadow-md transition active:scale-[0.99] disabled:cursor-not-allowed"
       >
         <Check className="h-5 w-5" />
         <span>Valider</span>

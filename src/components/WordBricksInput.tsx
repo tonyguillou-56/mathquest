@@ -47,9 +47,9 @@ export function WordBricksInput({
   return (
     <div className="space-y-4">
       {/* Zone de phrase construite */}
-      <div className="min-h-24 rounded-2xl border-2 border-indigo-200 bg-white p-3.5 shadow-inner dark:border-slate-700 dark:bg-slate-900">
+      <div className="min-h-24 rounded-2xl border-2 border-[var(--mq-accent-soft)] bg-white p-3.5 shadow-inner dark:border-slate-700 dark:bg-slate-900">
         {selectedBricks.length === 0 ? (
-          <div className="flex min-h-16 items-center justify-center text-center text-sm text-slate-400 dark:text-slate-500">
+          <div className="flex min-h-16 items-center justify-center text-center text-sm text-slate-500 dark:text-slate-400">
             {placeholder}
           </div>
         ) : (
@@ -61,7 +61,7 @@ export function WordBricksInput({
                 disabled={disabled}
                 onClick={() => removeBrick(brick.id)}
                 title="Appuyer pour retirer"
-                className="animate-pop-in rounded-xl border border-indigo-300 bg-indigo-50 px-3.5 py-2 text-base font-semibold text-indigo-900 shadow-sm transition hover:bg-rose-50 hover:border-rose-300 hover:text-rose-800 active:scale-95 disabled:pointer-events-none dark:border-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-100"
+                className="mq-accent-card-active animate-pop-in rounded-xl border px-3.5 py-2 text-base font-semibold text-slate-900 shadow-sm transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-800 active:scale-95 disabled:pointer-events-none dark:text-white"
               >
                 {brick.text}
               </button>
@@ -87,7 +87,7 @@ export function WordBricksInput({
                 className={`rounded-xl px-3.5 py-2.5 text-base font-medium transition active:scale-95 ${
                   used
                     ? 'border border-dashed border-slate-300 bg-slate-200/50 text-transparent select-none dark:border-slate-700 dark:bg-slate-800/40'
-                    : 'border border-slate-300 bg-white text-slate-800 shadow-sm hover:border-indigo-400 hover:bg-indigo-50/50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-indigo-500'
+                    : 'mq-accent-card-hover border border-slate-300 bg-white text-slate-800 shadow-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100'
                 }`}
               >
                 {brick.text}
@@ -112,7 +112,7 @@ export function WordBricksInput({
           type="button"
           disabled={disabled || selectedBricks.length === 0}
           onClick={onSubmit}
-          className="flex h-13 flex-1 items-center justify-center gap-2 rounded-xl bg-indigo-600 text-base font-bold text-white shadow-md shadow-indigo-600/20 transition hover:bg-indigo-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 disabled:shadow-none dark:disabled:bg-slate-800 dark:disabled:text-slate-500"
+          className="mq-accent-btn flex h-12 flex-1 items-center justify-center gap-2 rounded-xl text-base font-bold shadow-md transition active:scale-[0.99] disabled:cursor-not-allowed"
         >
           <Check className="h-5 w-5" />
           <span>{submitLabel}</span>

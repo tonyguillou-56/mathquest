@@ -3,6 +3,7 @@ import { Delete, Loader2, Lock, X } from 'lucide-react';
 import { PIN_LENGTH } from '../core/auth';
 import type { MergedUserEntry } from '../core/driveSync';
 import { MascotAvatar } from './MascotAvatar';
+import { useDialogA11y } from './useDialogA11y';
 
 interface PinPadModalProps {
   user: MergedUserEntry;
@@ -28,6 +29,8 @@ export function PinPadModal({ user, onSubmitPin, onClose }: PinPadModalProps) {
   const [lockSeconds, setLockSeconds] = useState(0);
 
   const submittingRef = useRef(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogA11y({ containerRef: dialogRef, onClose, closeOnEscape: false });
 
   useEffect(() => {
     if (lockSeconds <= 0) return;
@@ -125,7 +128,11 @@ export function PinPadModal({ user, onSubmitPin, onClose }: PinPadModalProps) {
       aria-modal="true"
       aria-labelledby="pin-modal-title"
     >
-      <div className="animate-pop-in w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="animate-pop-in max-h-[90dvh] w-full max-w-sm overflow-y-auto rounded-3xl border border-slate-200 bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+      >
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-3">
             <div className="mq-accent-well flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl">
@@ -153,7 +160,7 @@ export function PinPadModal({ user, onSubmitPin, onClose }: PinPadModalProps) {
             type="button"
             onClick={onClose}
             aria-label="Fermer"
-            className="rounded-xl p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
           >
             <X className="h-5 w-5" />
           </button>

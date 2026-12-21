@@ -248,11 +248,11 @@ export function SummaryScreen({
             }`}
           >
             <div className="space-y-1">
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-3 py-1 text-xs font-extrabold text-white dark:bg-white dark:text-slate-900">
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-3 py-1 text-xs font-extrabold text-white dark:bg-amber-400/20 dark:text-amber-200 dark:ring-1 dark:ring-amber-400/40">
                 {questProgress.isLegendVictory ? (
-                  <Crown className="h-3.5 w-3.5 text-amber-400 dark:text-amber-600" />
+                  <Crown className="h-3.5 w-3.5 text-amber-400 dark:text-amber-300" />
                 ) : (
-                  <Trophy className="h-3.5 w-3.5 text-amber-300 dark:text-indigo-600" />
+                  <Trophy className="h-3.5 w-3.5 text-amber-300" />
                 )}
                 <span>{questProgress.victoryTitle}</span>
               </div>
@@ -302,7 +302,7 @@ export function SummaryScreen({
             <button
               type="button"
               onClick={onOpenRewards}
-              className="mq-accent-btn flex h-10 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold shadow-xs"
+              className="mq-accent-btn flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold shadow-xs"
             >
               <Award className="h-4 w-4" />
               <span>Voir {mascotName} & mes trophées</span>
@@ -551,69 +551,6 @@ export function SummaryScreen({
         </section>
       )}
 
-      {/* Export Obsidian */}
-      <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <div>
-          <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
-            Export pour Obsidian (.md)
-          </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Fichier avec frontmatter YAML, callouts de suivi et formules LaTeX ({filename}).
-          </p>
-        </div>
-
-        <div className="flex flex-wrap gap-2.5">
-          {canShareFiles() && (
-            <button
-              type="button"
-              onClick={handleShare}
-              className="flex h-11 items-center gap-2 rounded-xl bg-purple-600 px-4 text-sm font-bold text-white shadow-sm hover:bg-purple-700"
-            >
-              <Share2 className="h-4 w-4" />
-              <span>Partager vers Obsidian</span>
-            </button>
-          )}
-
-          <button
-            type="button"
-            onClick={handleDownload}
-            className="flex h-11 items-center gap-2 rounded-xl bg-indigo-600 px-4 text-sm font-bold text-white shadow-sm hover:bg-indigo-700"
-          >
-            <Download className="h-4 w-4" />
-            <span>Télécharger .md</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleCopy}
-            className="flex h-11 items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-bold text-slate-800 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-          >
-            {copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
-            <span>{copied ? 'Copié !' : 'Copier le Markdown'}</span>
-          </button>
-        </div>
-
-        {shareNote && (
-          <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">{shareNote}</p>
-        )}
-
-        <div>
-          <button
-            type="button"
-            onClick={() => setShowPreview((v) => !v)}
-            className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
-          >
-            {showPreview ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-            <span>{showPreview ? 'Masquer l’aperçu Markdown' : 'Aperçu du rapport Markdown'}</span>
-          </button>
-          {showPreview && (
-            <pre className="mt-2 max-h-72 overflow-auto rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs leading-relaxed text-slate-800 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200">
-              {markdown}
-            </pre>
-          )}
-        </div>
-      </section>
-
       {/* Actions de fin */}
       {nextLevelDifficulty && onStartNextLevel && (
         <button
@@ -635,7 +572,7 @@ export function SummaryScreen({
                 ? onRetryDailyQuest
                 : onNewSession
           }
-          className="flex h-13 items-center justify-center gap-2 rounded-2xl bg-indigo-600 font-bold text-white shadow-md hover:bg-indigo-700"
+          className="mq-accent-btn flex h-13 items-center justify-center gap-2 rounded-2xl font-bold shadow-md"
         >
           <RotateCcw className="h-4.5 w-4.5" />
           <span>
@@ -655,6 +592,70 @@ export function SummaryScreen({
           <span>Retour à l’accueil</span>
         </button>
       </div>
+
+      {/* Suivi parent / Export Obsidian replié pour ne pas surcharger la vue élève */}
+      <details className="rounded-2xl border border-slate-200 bg-white/85 px-4 py-2 shadow-xs dark:border-slate-800 dark:bg-slate-900/85">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-bold text-slate-700 dark:text-slate-200">
+          <span>Suivi parent • Exporter la fiche (.md)</span>
+          <ChevronDown className="h-4 w-4 shrink-0 text-slate-500" />
+        </summary>
+        <div className="space-y-3 border-t border-slate-100 pb-2 pt-3 dark:border-slate-800">
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Rapport détaillé de la session au format Markdown pour Obsidian ({filename}).
+          </p>
+
+          <div className="flex flex-wrap gap-2.5">
+            {canShareFiles() && (
+              <button
+                type="button"
+                onClick={handleShare}
+                className="flex min-h-11 items-center gap-2 rounded-xl bg-purple-700 px-4 text-sm font-bold text-white shadow-sm hover:bg-purple-800"
+              >
+                <Share2 className="h-4 w-4" />
+                <span>Partager</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={handleDownload}
+              className="mq-accent-btn flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-bold shadow-sm"
+            >
+              <Download className="h-4 w-4" />
+              <span>Télécharger .md</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleCopy}
+              className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-bold text-slate-800 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+            >
+              {copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
+              <span>{copied ? 'Copié !' : 'Copier le Markdown'}</span>
+            </button>
+          </div>
+
+          {shareNote && (
+            <p className="mq-accent-text text-xs font-semibold">{shareNote}</p>
+          )}
+
+          <div>
+            <button
+              type="button"
+              onClick={() => setShowPreview((v) => !v)}
+              className="inline-flex min-h-10 items-center gap-1 text-xs font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+            >
+              {showPreview ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+              <span>{showPreview ? 'Masquer l’aperçu Markdown' : 'Aperçu du rapport Markdown'}</span>
+            </button>
+            {showPreview && (
+              <pre className="mt-2 max-h-72 overflow-auto rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs leading-relaxed text-slate-800 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200">
+                {markdown}
+              </pre>
+            )}
+          </div>
+        </div>
+      </details>
 
       {diplomaOpen && appState && questProgress && (
         <Suspense fallback={null}>

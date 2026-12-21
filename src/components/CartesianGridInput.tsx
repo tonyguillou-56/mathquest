@@ -87,9 +87,21 @@ export function CartesianGridInput({
 
   return (
     <div className="space-y-4">
-      <div className="overflow-x-auto rounded-2xl border-2 border-indigo-200 bg-white p-3 shadow-inner dark:border-slate-700 dark:bg-slate-900">
-        <div className="mb-1 text-center text-xs font-semibold text-slate-500 dark:text-slate-400">
-          Touche une intersection du quadrillage pour placer le point {pointLabel}
+      <div
+        tabIndex={0}
+        className="overflow-x-auto rounded-2xl border-2 border-[var(--mq-accent-soft)] bg-white p-3 shadow-inner dark:border-slate-700 dark:bg-slate-900"
+      >
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-1">
+          <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+            Touche une intersection du quadrillage pour placer le point {pointLabel}
+          </span>
+          <span
+            role="status"
+            aria-live="polite"
+            className="mq-accent-pill rounded-full px-2.5 py-0.5 text-xs font-extrabold tabular-nums"
+          >
+            {value ? `Point ${pointLabel} : (${value.x} ; ${value.y})` : `Point ${pointLabel} : non placé`}
+          </span>
         </div>
         <svg
           viewBox={`0 0 ${width} ${height}`}
@@ -228,7 +240,7 @@ export function CartesianGridInput({
                 cx={toX(value.x)}
                 cy={toY(value.y)}
                 r="7.5"
-                className="fill-orange-500 stroke-white dark:stroke-slate-900"
+                className="fill-[var(--mq-accent)] stroke-white dark:stroke-slate-900"
                 strokeWidth="2.5"
               />
               <rect
@@ -237,7 +249,7 @@ export function CartesianGridInput({
                 width="22"
                 height="20"
                 rx="6"
-                className="fill-orange-500"
+                className="fill-[var(--mq-accent)]"
               />
               <text
                 x={toX(value.x) + 19}
@@ -297,7 +309,7 @@ export function CartesianGridInput({
           type="button"
           disabled={disabled || value === null}
           onClick={onSubmit}
-          className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 text-base font-bold text-white shadow-md shadow-indigo-600/20 transition hover:bg-indigo-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 disabled:shadow-none dark:disabled:bg-slate-800 dark:disabled:text-slate-500"
+          className="mq-accent-btn flex h-12 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-base font-bold shadow-md transition active:scale-[0.99] disabled:cursor-not-allowed"
         >
           <Check className="h-5 w-5" />
           <span>Valider la position</span>

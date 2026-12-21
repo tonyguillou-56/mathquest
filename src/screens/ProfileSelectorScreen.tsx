@@ -8,7 +8,6 @@ import {
   Lock,
   Plus,
   RefreshCw,
-  Settings,
   Shield,
   Sparkles,
   UserPlus,
@@ -88,10 +87,10 @@ export function ProfileSelectorScreen({
               <h1 className="mt-2 text-2xl font-extrabold sm:text-3xl">
                 Qui s’entraîne aujourd’hui ?
               </h1>
-              <p className="mt-1 text-sm text-white/90">
+              <p className="mt-1 text-sm text-white/95">
                 {driveConfigured
                   ? 'Clique sur ta fiche puis saisis ton code PIN à 6 chiffres pour retrouver tes îles et ton compagnon.'
-                  : 'Choisis ton profil ou crée-en un nouveau pour sauvegarder tes progrès et ton suivi Markdown.'}
+                  : 'Choisis ton profil ou crée-en un nouveau pour sauvegarder tes progrès.'}
               </p>
             </div>
           </div>
@@ -145,20 +144,12 @@ export function ProfileSelectorScreen({
                 type="button"
                 onClick={onRefreshDrive}
                 disabled={syncStatus === 'syncing'}
-                className="flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                className="flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-xs font-bold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
               >
                 <RefreshCw
                   className={`h-3.5 w-3.5 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`}
                 />
                 <span>Actualiser Drive</span>
-              </button>
-              <button
-                type="button"
-                onClick={onOpenSettings}
-                className="flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-              >
-                <Settings className="h-3.5 w-3.5" />
-                <span>Réglages</span>
               </button>
             </div>
           </div>
@@ -178,7 +169,7 @@ export function ProfileSelectorScreen({
             <button
               type="button"
               onClick={onOpenSettings}
-              className="flex h-9 items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 text-xs font-bold text-white shadow-xs hover:bg-indigo-700"
+              className="mq-accent-btn flex min-h-11 items-center gap-1.5 rounded-xl px-4 text-xs font-bold shadow-xs"
             >
               <Cloud className="h-3.5 w-3.5" />
               <span>Configurer Google Drive</span>
@@ -197,7 +188,7 @@ export function ProfileSelectorScreen({
             <button
               type="button"
               onClick={() => setShowCreateForm(true)}
-              className="mq-accent-btn flex h-10 items-center gap-1.5 rounded-xl px-4 text-sm font-bold shadow-xs"
+              className="mq-accent-btn flex min-h-11 items-center gap-1.5 rounded-xl px-4 text-sm font-bold shadow-xs"
             >
               <Plus className="h-4 w-4" />
               <span>Nouvel utilisateur</span>
@@ -266,14 +257,18 @@ export function ProfileSelectorScreen({
                     )}
                   </div>
 
-                  {featuredBadge && (
-                    <div className="mt-3 flex items-center border-t border-slate-100 pt-2.5 dark:border-slate-800">
+                  <div className="mt-3 flex items-center border-t border-slate-100 pt-2.5 dark:border-slate-800">
+                    {featuredBadge ? (
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-900 ring-1 ring-amber-200 dark:bg-amber-950/40 dark:text-amber-200 dark:ring-amber-800">
                         <span aria-hidden="true">{featuredBadge.emoji}</span>
                         <span>{featuredBadge.title}</span>
                       </span>
-                    </div>
-                  )}
+                    ) : (
+                      <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                        {needsFirstLogin ? 'Première connexion à configurer' : 'Prêt à explorer'}
+                      </span>
+                    )}
+                  </div>
                 </button>
               );
             })}
@@ -316,7 +311,7 @@ export function ProfileSelectorScreen({
               <span>Créer un nouveau profil élève</span>
             </div>
             <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-              Un suivi Markdown dédié (<code>&lt;Prénom&gt;.md</code>) sera associé à ce profil.
+              Tes progrès seront sauvegardés automatiquement sur cet appareil.
             </p>
 
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -334,7 +329,7 @@ export function ProfileSelectorScreen({
                   value={nameInput}
                   onChange={(e) => setNameInput(e.target.value)}
                   placeholder="Ex. Jodie, Léo…"
-                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[var(--mq-accent)] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[var(--mq-accent)] focus-visible:ring-2 focus-visible:ring-[var(--mq-accent)]/40 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 />
               </div>
 
@@ -352,7 +347,7 @@ export function ProfileSelectorScreen({
                   value={mascotInput}
                   onChange={(e) => setMascotInput(e.target.value)}
                   placeholder="Mochi"
-                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[var(--mq-accent)] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[var(--mq-accent)] focus-visible:ring-2 focus-visible:ring-[var(--mq-accent)]/40 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 />
               </div>
             </div>

@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight, CheckCircle2, Delete, Loader2, ShieldCheck, Sparkles, X } from 'lucide-react';
 import { PIN_LENGTH, validatePinFormat } from '../core/auth';
 import type { MergedUserEntry } from '../core/driveSync';
 import { MascotAvatar } from './MascotAvatar';
+import { useDialogA11y } from './useDialogA11y';
 
 interface FirstLoginModalProps {
   user: MergedUserEntry;
@@ -40,6 +41,8 @@ export function FirstLoginModal({
   const [rememberMe, setRememberMe] = useState(initialRememberMe);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogA11y({ containerRef: dialogRef, onClose, closeOnEscape: false });
 
   const activePin = step === 'choose-pin' ? firstPin : confirmPin;
 
@@ -168,7 +171,11 @@ export function FirstLoginModal({
       aria-modal="true"
       aria-labelledby="first-login-title"
     >
-      <div className="animate-pop-in max-h-[92vh] w-full max-w-md overflow-y-auto rounded-3xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="animate-pop-in max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-slate-200 bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+      >
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-3">
             <div className="mq-accent-well flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl">
@@ -199,7 +206,7 @@ export function FirstLoginModal({
             type="button"
             onClick={onClose}
             aria-label="Fermer"
-            className="rounded-xl p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
           >
             <X className="h-5 w-5" />
           </button>
@@ -228,7 +235,7 @@ export function FirstLoginModal({
                   setErrorMsg(null);
                 }}
                 placeholder="Ex. Lina, Maël…"
-                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:border-[var(--mq-accent)] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:border-[var(--mq-accent)] focus-visible:ring-2 focus-visible:ring-[var(--mq-accent)]/40 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               />
             </div>
 
@@ -246,7 +253,7 @@ export function FirstLoginModal({
                 value={mascotInput}
                 onChange={(e) => setMascotInput(e.target.value)}
                 placeholder="Mochi"
-                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:border-[var(--mq-accent)] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:border-[var(--mq-accent)] focus-visible:ring-2 focus-visible:ring-[var(--mq-accent)]/40 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               />
             </div>
 

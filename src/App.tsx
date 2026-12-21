@@ -1,6 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Options as ConfettiOptions } from 'canvas-confetti';
 import { Header } from './components/Header';
+import { useDialogA11y } from './components/useDialogA11y';
 import {
   buildLighthouseExercises,
   getAllIslandStatuses,
@@ -100,6 +101,71 @@ import {
 } from './core/usersStore';
 import { HomeScreen } from './screens/HomeScreen';
 import { ProfileSelectorScreen } from './screens/ProfileSelectorScreen';
+
+const THEME_COLOR_HEX: Record<ColorPaletteId, { light: string; dark: string }> = {
+  'peche-panda': { light: '#c2410c', dark: '#171112' },
+  'lavande-douce': { light: '#6d28d9', dark: '#110f1d' },
+  'foret-bambou': { light: '#047857', dark: '#0c1714' },
+  'nuit-etoilee': { light: '#0369a1', dark: '#09121e' },
+  'cerisier-sakura': { light: '#be123c', dark: '#1a0e14' },
+  'aurore-boreale': { light: '#0f766e', dark: '#081519' },
+  'miel-soleil': { light: '#b45309', dark: '#18130a' },
+};
+
+function ExitConfirmDialog({
+  onCancel,
+  onConfirm,
+}: {
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogA11y({ containerRef: dialogRef, onClose: onCancel, closeOnEscape: true });
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] backdrop-blur-xs"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="exit-session-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onCancel();
+      }}
+    >
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="animate-pop-in w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+      >
+        <h2
+          id="exit-session-title"
+          className="text-lg font-extrabold text-slate-900 dark:text-white"
+        >
+          Quitter la session en cours ?
+        </h2>
+        <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
+          Les réponses déjà validées sont conservées, mais la série en cours sera interrompue.
+        </p>
+        <div className="mt-5 flex flex-wrap justify-end gap-2">
+          <button
+            type="button"
+            onClick={onCancel}
+            className="mq-accent-btn min-h-11 rounded-xl px-4 py-2 text-sm font-bold shadow-xs"
+          >
+            Continuer l’exercice
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            className="min-h-11 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+          >
+            Quitter la session
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 const ExerciseScreen = lazy(() =>
   import('./screens/ExerciseScreen').then((m) => ({ default: m.ExerciseScreen })),
@@ -459,6 +525,11 @@ export default function App() {
       root.classList.remove('dark');
     }
     root.dataset.palette = appState.settings.colorPalette;
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      const hex = THEME_COLOR_HEX[appState.settings.colorPalette] ?? THEME_COLOR_HEX['peche-panda'];
+      metaTheme.setAttribute('content', appState.settings.theme === 'dark' ? hex.dark : hex.light);
+    }
   }, [appState.settings.theme, appState.settings.colorPalette]);
 
   const handleSessionExpired = useCallback(
@@ -509,9 +580,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (driveConfig.scriptUrl.trim()) {
-      void refreshRemoteUsers(driveConfig);
-    }
+    void refreshRemoteUsers(driveConfig);
   }, [driveConfig.scriptUrl, driveConfig.secretToken, refreshRemoteUsers]);
 
   const syncRecordToDrive = useCallback(
@@ -1301,7 +1370,7 @@ export default function App() {
   };
 
   return (
-    <div className="mq-page-bg min-h-screen text-slate-900 transition-colors dark:text-slate-100">
+    <div className="mq-page-bg min-h-dvh overflow-x-clip text-slate-900 transition-colors dark:text-slate-100">
       <Header
         studentName={appState.profile.name}
         streak={appState.stats.currentStreak}
@@ -1324,7 +1393,7 @@ export default function App() {
         }
       />
 
-      <main className="mx-auto max-w-4xl px-4 py-6 pb-12">
+      <main className="mx-auto max-w-4xl px-3.5 py-4 pb-[calc(3rem+env(safe-area-inset-bottom))] sm:px-4 sm:py-6">
         {view.name === 'profiles' && (
           <ProfileSelectorScreen
             users={mergedUsers}
@@ -1542,11 +1611,7 @@ export default function App() {
                   'replace',
                 );
               }}
-              onAbort={() =>
-                view.lighthouseIslandId || view.dailyQuestLength
-                  ? navigateView({ name: 'home' }, 'replace')
-                  : navigateView({ name: 'setup', module: view.module }, 'replace')
-              }
+              onAbort={() => setExitExerciseConfirmOpen(true)}
             />
           )}
 
@@ -1659,6 +1724,10 @@ export default function App() {
             mascotName={activeMascotName}
             mascotSpeciesLabel={activeSpeciesLabel}
             timerEnabled={appState.settings.timerEnabled}
+            theme={appState.settings.theme}
+            soundEnabled={appState.settings.soundEnabled}
+            onToggleTheme={toggleTheme}
+            onToggleSound={toggleSound}
             driveConfig={driveConfig}
             activeState={activeRecord ? appState : undefined}
             adventure={activeRecord ? appState.adventure : undefined}
@@ -1675,46 +1744,16 @@ export default function App() {
       </Suspense>
 
       {exitExerciseConfirmOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-xs"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="exit-session-title"
-        >
-          <div className="animate-pop-in w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
-            <h2
-              id="exit-session-title"
-              className="text-lg font-extrabold text-slate-900 dark:text-white"
-            >
-              Quitter la session en cours ?
-            </h2>
-            <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-              Les réponses déjà validées sont conservées, mais la série en cours sera interrompue.
-            </p>
-            <div className="mt-5 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setExitExerciseConfirmOpen(false)}
-                className="mq-accent-btn rounded-xl px-4 py-2 text-sm font-bold shadow-xs"
-              >
-                Continuer l’exercice
-              </button>
-              <button
-                type="button"
-                onClick={confirmLeaveExercise}
-                className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-              >
-                Quitter la session
-              </button>
-            </div>
-          </div>
-        </div>
+        <ExitConfirmDialog
+          onCancel={() => setExitExerciseConfirmOpen(false)}
+          onConfirm={confirmLeaveExercise}
+        />
       )}
       {backExitToast && (
         <div
           role="status"
           aria-live="polite"
-          className="pointer-events-none fixed inset-x-0 bottom-5 z-50 flex justify-center px-4"
+          className="pointer-events-none fixed inset-x-0 bottom-[calc(1.25rem+env(safe-area-inset-bottom))] z-50 flex justify-center px-4"
         >
           <div className="animate-pop-in rounded-full bg-slate-900/90 px-4 py-2 text-xs font-semibold text-white shadow-lg backdrop-blur-xs dark:bg-slate-100/95 dark:text-slate-900">
             Appuie encore une fois sur Retour pour quitter

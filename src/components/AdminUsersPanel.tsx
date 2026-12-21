@@ -359,50 +359,53 @@ export function AdminUsersPanel({
 
         <div className="grid gap-2.5 sm:grid-cols-2">
           <div>
-            <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300">
+            <label htmlFor="admin-new-name" className="block text-[11px] font-bold text-slate-700 dark:text-slate-300">
               Prénom provisoire ou définitif *
             </label>
             <input
+              id="admin-new-name"
               type="text"
               maxLength={30}
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               placeholder="Ex. Élève 04 ou Lina"
-              className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+              className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-emerald-500 focus-visible:ring-2 focus-visible:ring-emerald-500/40 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
             />
           </div>
           <div>
-            <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300">
+            <label htmlFor="admin-new-mascot" className="block text-[11px] font-bold text-slate-700 dark:text-slate-300">
               Nom de la mascotte initiale
             </label>
             <input
+              id="admin-new-mascot"
               type="text"
               maxLength={24}
               value={newMascotName}
               onChange={(e) => setNewMascotName(e.target.value)}
               placeholder="Mochi"
-              className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+              className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-emerald-500 focus-visible:ring-2 focus-visible:ring-emerald-500/40 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
             />
           </div>
         </div>
 
         <div>
-          <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300">
+          <label htmlFor="admin-temp-pin" className="block text-[11px] font-bold text-slate-700 dark:text-slate-300">
             Code PIN temporaire (6 chiffres)
           </label>
           <div className="mt-1 flex gap-2">
             <input
+              id="admin-temp-pin"
               type="text"
               inputMode="numeric"
               maxLength={PIN_LENGTH}
               value={tempPin}
               onChange={(e) => setTempPin(e.target.value.replace(/\D/g, '').slice(0, PIN_LENGTH))}
-              className="w-32 rounded-xl border border-slate-300 bg-white px-3 py-2 text-center font-mono text-sm font-bold tracking-widest text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+              className="min-h-11 w-32 rounded-xl border border-slate-300 bg-white px-3 py-2 text-center font-mono text-sm font-bold tracking-widest text-slate-900 focus-visible:ring-2 focus-visible:ring-emerald-500/40 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
             />
             <button
               type="button"
               onClick={() => setTempPin(generateTemporaryPin())}
-              className="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+              className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
             >
               <Wand2 className="h-3.5 w-3.5" />
               <span>Générer</span>
@@ -424,7 +427,7 @@ export function AdminUsersPanel({
           <button
             type="submit"
             disabled={creating}
-            className="flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-emerald-700 disabled:opacity-50"
+            className="flex min-h-11 items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-emerald-800 disabled:opacity-50"
           >
             {creating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
             <span>Créer l’élève</span>
@@ -435,9 +438,9 @@ export function AdminUsersPanel({
       {/* Liste des élèves */}
       <div className="space-y-2.5">
         <div className="flex items-center justify-between">
-          <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             Comptes de la classe ({users.length})
-          </h4>
+          </h3>
           <button
             type="button"
             disabled={loadingUsers}

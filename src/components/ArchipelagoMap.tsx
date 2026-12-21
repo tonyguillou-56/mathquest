@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Lock } from 'lucide-react';
 import type { IslandStatus } from '../core/adventure';
 import type { IslandId, MascotAccessoryId, MascotSpeciesId } from '../core/types';
@@ -10,6 +11,7 @@ interface ArchipelagoMapProps {
   mascotName: string;
   equippedSpecies: MascotSpeciesId;
   equippedAccessory: MascotAccessoryId;
+  headerSlot?: ReactNode;
   onSelectIsland: (islandId: IslandId) => void;
 }
 
@@ -28,12 +30,12 @@ const LANDSCAPE_POS: Record<IslandId, PointPct> = {
 };
 
 const PORTRAIT_POS: Record<IslandId, PointPct> = {
-  'island-1': { xPct: 50, yPct: 14 },
-  'island-2n': { xPct: 27, yPct: 36 },
-  'island-2s': { xPct: 73, yPct: 36 },
-  'island-3n': { xPct: 27, yPct: 61 },
-  'island-3s': { xPct: 73, yPct: 61 },
-  'island-6': { xPct: 50, yPct: 84 },
+  'island-1': { xPct: 50, yPct: 18 },
+  'island-2n': { xPct: 27, yPct: 39 },
+  'island-2s': { xPct: 73, yPct: 39 },
+  'island-3n': { xPct: 27, yPct: 63 },
+  'island-3s': { xPct: 73, yPct: 63 },
+  'island-6': { xPct: 50, yPct: 85 },
 };
 
 // Position exacte de la lanterne du phare sur chaque illustration d'île 560x420 (en %)
@@ -156,7 +158,7 @@ function shortMissingLabel(status: IslandStatus): string {
     return `Encore ${match[1]} ⭐`;
   }
   if (status.island.id === 'island-2n' || status.island.id === 'island-2s') {
-    return '8 ⭐ Île 1';
+    return '6 ⭐ Île 1';
   }
   return 'Verrouillée';
 }
@@ -189,7 +191,7 @@ function IslandNode({
 
   return (
     <div
-      className={`absolute -translate-x-1/2 -translate-y-1/2 ${isSelected ? 'z-20' : 'z-10'}`}
+      className={`absolute -translate-x-1/2 -translate-y-1/2 ${sizeClass} ${isSelected ? 'z-20' : 'z-10'}`}
       style={{ left: `${pos.xPct}%`, top: `${pos.yPct}%` }}
     >
       {/* Pion Compagnon actif flottant */}
@@ -218,7 +220,7 @@ function IslandNode({
         onClick={() => onSelectIsland(island.id)}
         title={`${island.name} — ${island.mathSubtitle}`}
         aria-label={`${island.name} — ${island.mathSubtitle} (${status.starsEarned} sur ${status.maxStars} étoiles)${status.isAccessible ? '' : ' — verrouillée'}`}
-        className={`group relative flex flex-col items-center rounded-2xl focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${sizeClass}`}
+        className="group relative flex w-full flex-col items-center rounded-2xl focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
       >
         {/* Halo doré de sélection */}
         {isSelected && (
@@ -292,11 +294,11 @@ function IslandNode({
               : 'border border-white/25 bg-slate-900/80 text-white shadow-xs group-hover:bg-slate-900/90'
           }`}
         >
-          <span className="whitespace-nowrap text-[11px] font-extrabold leading-tight">
+          <span className="whitespace-nowrap text-xs font-extrabold leading-tight">
             {island.code} • {island.shortName}
           </span>
           <span
-            className={`whitespace-nowrap text-[10px] font-bold leading-tight ${
+            className={`whitespace-nowrap text-[11px] font-bold leading-tight ${
               status.isAccessible ? 'text-amber-300' : 'text-slate-300'
             }`}
           >
@@ -319,6 +321,7 @@ export function ArchipelagoMap({
   mascotName,
   equippedSpecies,
   equippedAccessory,
+  headerSlot,
   onSelectIsland,
 }: ArchipelagoMapProps) {
   const assetBase = import.meta.env.BASE_URL;
@@ -332,6 +335,7 @@ export function ArchipelagoMap({
 
   return (
     <div className="overflow-hidden rounded-3xl border border-slate-200/90 bg-white/90 p-2.5 shadow-sm dark:border-slate-800 dark:bg-slate-900/90">
+      {headerSlot && <div className="mb-2 px-1 pt-0.5">{headerSlot}</div>}
       {/* Version Paysage Tablette / Bureau */}
       <div className="relative hidden aspect-[16/9] w-full overflow-hidden rounded-2xl sm:block">
         <img
@@ -527,13 +531,13 @@ export function ArchipelagoMap({
             ))}
           </g>
 
-          <rect x="26" y="156" width="120" height="22" rx="11" fill="rgba(15,23,42,0.52)" />
-          <text x="86" y="171" textAnchor="middle" fill="#e0f2fe" fontSize="11.5" fontWeight="800">
+          <rect x="16" y="152" width="108" height="22" rx="11" fill="rgba(15,23,42,0.62)" />
+          <text x="70" y="167" textAnchor="middle" fill="#e0f2fe" fontSize="11.5" fontWeight="800">
             🧭 Voie Nord
           </text>
 
-          <rect x="274" y="156" width="120" height="22" rx="11" fill="rgba(15,23,42,0.52)" />
-          <text x="334" y="171" textAnchor="middle" fill="#fef3c7" fontSize="11.5" fontWeight="800">
+          <rect x="296" y="152" width="108" height="22" rx="11" fill="rgba(15,23,42,0.62)" />
+          <text x="350" y="167" textAnchor="middle" fill="#fef3c7" fontSize="11.5" fontWeight="800">
             📐 Voie Sud
           </text>
 
@@ -575,7 +579,7 @@ export function ArchipelagoMap({
             mascotName={mascotName}
             equippedSpecies={equippedSpecies}
             equippedAccessory={equippedAccessory}
-            sizeClass="w-[34%] max-w-[138px]"
+            sizeClass="w-[34%] min-w-[104px] max-w-[138px]"
             assetBase={assetBase}
             onSelectIsland={onSelectIsland}
           />
@@ -583,9 +587,8 @@ export function ArchipelagoMap({
       </div>
 
       {/* Légende compacte */}
-      <div className="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 px-2 pb-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+      <div className="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 px-2 pb-1 text-[11px] font-semibold text-slate-600 dark:text-slate-400">
         <span>🔦 Phare : défi mixte 10 questions (≥ 8/10)</span>
-        <span>🧰 Coffre : ouvert automatiquement à 75 % des ⭐</span>
         <span>🔒 Accès débloqué au fil des étoiles</span>
       </div>
     </div>

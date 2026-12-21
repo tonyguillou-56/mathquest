@@ -1,9 +1,9 @@
-import { useEffect } from 'react';
+import { useRef } from 'react';
 import { BookOpen, Lightbulb, X } from 'lucide-react';
-import { BACK_OVERLAY_EVENT } from '../core/capacitorBridge';
 import type { ModuleMemo } from '../core/types';
 import { ExerciseVisualView } from './ExerciseVisualView';
 import { MathDisplay } from './MathDisplay';
+import { useDialogA11y } from './useDialogA11y';
 
 interface MemoModalProps {
   memo: ModuleMemo;
@@ -12,24 +12,13 @@ interface MemoModalProps {
 }
 
 export function MemoModal({ memo, onClose, actionLabel = 'Compris !' }: MemoModalProps) {
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onClose();
-      }
-    };
-    const onBackOverlay = (e: Event) => {
-      e.preventDefault();
-      onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    window.addEventListener(BACK_OVERLAY_EVENT, onBackOverlay);
-    return () => {
-      window.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener(BACK_OVERLAY_EVENT, onBackOverlay);
-    };
-  }, [onClose]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogA11y({
+    containerRef: dialogRef,
+    onClose,
+    closeOnEscape: true,
+    closeOnBackOverlay: true,
+  });
 
   return (
     <div
@@ -41,7 +30,11 @@ export function MemoModal({ memo, onClose, actionLabel = 'Compris !' }: MemoModa
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="animate-pop-in flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900">
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="animate-pop-in flex max-h-[88dvh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+      >
         {/* En-tête */}
         <div className="flex items-start justify-between gap-3 border-b border-slate-200/80 px-5 py-4 dark:border-slate-800">
           <div className="flex min-w-0 items-start gap-3">
@@ -64,7 +57,7 @@ export function MemoModal({ memo, onClose, actionLabel = 'Compris !' }: MemoModa
             type="button"
             onClick={onClose}
             aria-label="Fermer le mémo"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-500 transition hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-500 transition hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
           >
             <X className="h-4 w-4" />
           </button>
@@ -72,7 +65,7 @@ export function MemoModal({ memo, onClose, actionLabel = 'Compris !' }: MemoModa
 
         {/* Cartes de révision */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-5">
-          <div className="grid gap-3.5 sm:grid-cols-2">
+          <div className="grid gap-3.5 md:grid-cols-2">
             {memo.cards.map((card, idx) => (
               <article
                 key={`${card.title}-${idx}`}
@@ -107,11 +100,13 @@ export function MemoModal({ memo, onClose, actionLabel = 'Compris !' }: MemoModa
                   )}
 
                   {card.exampleLatex && (
-                    <div className="overflow-x-auto rounded-xl border border-slate-200/70 bg-white/80 px-3 py-2 text-xs text-slate-800 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-200">
+                    <div className="overflow-x-auto rounded-xl border border-slate-200/70 bg-white/80 px-3.5 py-2.5 text-xs text-slate-800 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-200">
                       <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                         Exemple
                       </div>
-                      <MathDisplay latex={card.exampleLatex} />
+                      <div className="whitespace-nowrap">
+                        <MathDisplay latex={card.exampleLatex} />
+                      </div>
                     </div>
                   )}
 
@@ -135,11 +130,11 @@ export function MemoModal({ memo, onClose, actionLabel = 'Compris !' }: MemoModa
         </div>
 
         {/* Pied de modale */}
-        <div className="flex items-center justify-end border-t border-slate-200/80 bg-slate-50/60 px-5 py-3 dark:border-slate-800 dark:bg-slate-900/90">
+        <div className="flex items-center justify-end border-t border-slate-200/80 bg-slate-50/60 px-5 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] dark:border-slate-800 dark:bg-slate-900/90">
           <button
             type="button"
             onClick={onClose}
-            className="mq-accent-btn h-10 rounded-xl px-5 text-sm font-extrabold shadow-xs transition active:scale-[0.99]"
+            className="mq-accent-btn min-h-11 rounded-xl px-5 text-sm font-extrabold shadow-xs transition active:scale-[0.99]"
           >
             {actionLabel}
           </button>

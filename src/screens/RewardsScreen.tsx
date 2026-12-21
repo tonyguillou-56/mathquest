@@ -113,7 +113,7 @@ export function RewardsScreen({
         <button
           type="button"
           onClick={onBack}
-          className="flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 shadow-xs hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
+          className="flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-semibold text-slate-700 shadow-xs hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
         >
           <ArrowLeft className="h-4 w-4" />
           <span>Accueil</span>
@@ -143,10 +143,10 @@ export function RewardsScreen({
                   key={opt.mood}
                   type="button"
                   onClick={() => setPreviewMood(opt.mood)}
-                  className={`rounded-full px-2 py-0.5 text-[11px] font-bold transition ${
+                  className={`min-h-9 rounded-full px-3 py-1 text-xs font-bold transition ${
                     previewMood === opt.mood
                       ? 'bg-white text-slate-900 shadow-xs'
-                      : 'bg-white/20 text-white hover:bg-white/30'
+                      : 'bg-slate-950/25 text-white hover:bg-slate-950/35'
                   }`}
                 >
                   {opt.label}
@@ -180,7 +180,7 @@ export function RewardsScreen({
               <div className="h-2.5 w-full overflow-hidden rounded-full bg-black/20">
                 <div
                   className="h-full rounded-full bg-white transition-all duration-500"
-                  style={{ width: `${Math.max(4, levelInfo.progressPercent)}%` }}
+                  style={{ width: `${levelInfo.progressPercent > 0 ? Math.max(4, levelInfo.progressPercent) : 0}%` }}
                 />
               </div>
             </div>
@@ -189,9 +189,15 @@ export function RewardsScreen({
       </section>
 
       {/* Onglets */}
-      <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xs sm:grid-cols-4 dark:border-slate-800 dark:bg-slate-900">
+      <div
+        role="tablist"
+        aria-label="Catégories de récompenses"
+        className="grid grid-cols-2 gap-1.5 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xs sm:grid-cols-4 dark:border-slate-800 dark:bg-slate-900"
+      >
         <button
           type="button"
+          role="tab"
+          aria-selected={tab === 'companions'}
           onClick={() => setTab('companions')}
           className={`flex h-11 items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-bold transition sm:text-sm ${
             tab === 'companions'
@@ -206,6 +212,8 @@ export function RewardsScreen({
         </button>
         <button
           type="button"
+          role="tab"
+          aria-selected={tab === 'wardrobe'}
           onClick={() => setTab('wardrobe')}
           className={`flex h-11 items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-bold transition sm:text-sm ${
             tab === 'wardrobe'
@@ -218,6 +226,8 @@ export function RewardsScreen({
         </button>
         <button
           type="button"
+          role="tab"
+          aria-selected={tab === 'themes'}
           onClick={() => setTab('themes')}
           className={`flex h-11 items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-bold transition sm:text-sm ${
             tab === 'themes'
@@ -230,6 +240,8 @@ export function RewardsScreen({
         </button>
         <button
           type="button"
+          role="tab"
+          aria-selected={tab === 'badges'}
           onClick={() => setTab('badges')}
           className={`flex h-11 items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-bold transition sm:text-sm ${
             tab === 'badges'
@@ -304,12 +316,12 @@ export function RewardsScreen({
                             onChange={(e) => setRenameDraft(e.target.value)}
                             aria-label={`Renommer ${sp.label}`}
                             autoFocus
-                            className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-sm font-bold text-slate-900 focus:border-[var(--mq-accent)] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                            className="min-h-10 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-bold text-slate-900 focus:border-[var(--mq-accent)] focus-visible:ring-2 focus-visible:ring-[var(--mq-accent)]/40 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                           />
                           <button
                             type="submit"
                             aria-label="Valider le nom"
-                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white hover:bg-emerald-700"
+                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white hover:bg-emerald-700"
                           >
                             <Check className="h-4 w-4" />
                           </button>
@@ -317,13 +329,13 @@ export function RewardsScreen({
                             type="button"
                             onClick={() => setEditingSpecies(null)}
                             aria-label="Annuler"
-                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
                           >
                             <X className="h-4 w-4" />
                           </button>
                         </form>
                       ) : (
-                        <div className="mt-0.5 flex items-center gap-1.5">
+                        <div className="mt-0.5 flex items-center gap-1">
                           <span className="truncate text-lg font-extrabold text-slate-900 dark:text-white">
                             {customName}
                           </span>
@@ -332,9 +344,9 @@ export function RewardsScreen({
                             onClick={() => startRename(sp.id, customName)}
                             title={`Renommer ${customName}`}
                             aria-label={`Renommer ${customName}`}
-                            className="rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
                           >
-                            <Pencil className="h-3.5 w-3.5" />
+                            <Pencil className="h-4 w-4" />
                           </button>
                         </div>
                       )
@@ -364,7 +376,7 @@ export function RewardsScreen({
                       <button
                         type="button"
                         onClick={() => onSelectSpecies(sp.id)}
-                        className="mq-accent-btn shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold shadow-xs"
+                        className="mq-accent-btn min-h-11 shrink-0 rounded-xl px-4 text-xs font-bold shadow-xs"
                       >
                         Choisir
                       </button>
@@ -379,7 +391,7 @@ export function RewardsScreen({
                     <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
                       <div
                         className="h-full rounded-full bg-amber-500 transition-all duration-500"
-                        style={{ width: `${Math.max(4, progress.percent)}%` }}
+                        style={{ width: `${progress.percent > 0 ? Math.max(4, progress.percent) : 0}%` }}
                       />
                     </div>
                     <div className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -431,7 +443,7 @@ export function RewardsScreen({
                       <button
                         type="button"
                         onClick={() => onSelectAccessory(item.id)}
-                        className="mq-accent-btn rounded-lg px-3 py-1.5 text-xs font-bold shadow-xs"
+                        className="mq-accent-btn min-h-11 rounded-xl px-4 text-xs font-bold shadow-xs"
                       >
                         Équiper
                       </button>
@@ -440,7 +452,7 @@ export function RewardsScreen({
                         type="button"
                         disabled={!canAfford}
                         onClick={() => onSelectAccessory(item.id)}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 dark:disabled:bg-slate-800 dark:disabled:text-slate-500"
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-emerald-700 px-4 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 dark:bg-emerald-600 dark:hover:bg-emerald-500 dark:disabled:bg-slate-800 dark:disabled:text-slate-500"
                       >
                         {!canAfford && <Lock className="h-3 w-3" />}
                         <span>Débloquer • 🎋 {item.cost}</span>
@@ -457,15 +469,18 @@ export function RewardsScreen({
       {/* Thèmes de couleurs */}
       {tab === 'themes' && (
         <section className="grid gap-3 sm:grid-cols-2">
-          {PALETTE_CATALOG.map((palette) => {
+          {PALETTE_CATALOG.map((palette, idx) => {
             const unlocked = state.progression.unlockedPalettes.includes(palette.id);
             const active = state.settings.colorPalette === palette.id;
             const canAfford = state.progression.bamboos >= palette.cost;
+            const spanFull = PALETTE_CATALOG.length % 2 === 1 && idx === 0;
 
             return (
               <div
                 key={palette.id}
                 className={`rounded-2xl border p-4 transition ${
+                  spanFull ? 'sm:col-span-2' : ''
+                } ${
                   active
                     ? 'mq-accent-card-active'
                     : 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900'
@@ -499,7 +514,7 @@ export function RewardsScreen({
                     <button
                       type="button"
                       onClick={() => onSelectPalette(palette.id)}
-                      className="mq-accent-btn rounded-lg px-3 py-1.5 text-xs font-bold shadow-xs"
+                      className="mq-accent-btn min-h-11 rounded-xl px-4 text-xs font-bold shadow-xs"
                     >
                       Activer ce thème
                     </button>
@@ -508,7 +523,7 @@ export function RewardsScreen({
                       type="button"
                       disabled={!canAfford}
                       onClick={() => onSelectPalette(palette.id)}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 dark:disabled:bg-slate-800 dark:disabled:text-slate-500"
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-emerald-700 px-4 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 dark:bg-emerald-600 dark:hover:bg-emerald-500 dark:disabled:bg-slate-800 dark:disabled:text-slate-500"
                     >
                       {!canAfford && <Lock className="h-3 w-3" />}
                       <span>Débloquer • 🎋 {palette.cost}</span>
@@ -544,7 +559,7 @@ export function RewardsScreen({
               <button
                 type="button"
                 onClick={() => onSelectFeaturedBadge(null)}
-                className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-bold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                className="min-h-11 rounded-xl border border-slate-200 px-3.5 text-xs font-bold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
               >
                 Retirer de ma carte
               </button>
@@ -565,7 +580,7 @@ export function RewardsScreen({
                 key={f.id}
                 type="button"
                 onClick={() => setBadgeFilter(f.id)}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+                className={`min-h-11 rounded-full px-4 text-xs font-bold transition ${
                   badgeFilter === f.id
                     ? 'mq-accent-btn shadow-xs'
                     : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'

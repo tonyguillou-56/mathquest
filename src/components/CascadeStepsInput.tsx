@@ -165,7 +165,7 @@ export function CascadeStepsInput({
                 type="button"
                 disabled={disabled}
                 onClick={() => handlePickOp(opt.id)}
-                className="flex min-h-16 items-center justify-center rounded-2xl border-2 border-slate-200 bg-white px-4 py-3 text-xl font-bold text-slate-900 shadow-xs transition hover:border-indigo-400 hover:bg-indigo-50/40 active:scale-[0.98] dark:border-slate-800 dark:bg-slate-900 dark:text-white dark:hover:border-indigo-500"
+                className="mq-accent-card-hover flex min-h-16 items-center justify-center rounded-2xl border-2 border-slate-200 bg-white px-4 py-3 text-xl font-bold text-slate-900 shadow-xs transition active:scale-[0.98] dark:border-slate-800 dark:bg-slate-900 dark:text-white"
               >
                 <MathDisplay latex={opt.content.value} />
               </button>
@@ -177,8 +177,8 @@ export function CascadeStepsInput({
       {/* Phase 2 : calculer le résultat intermédiaire */}
       {phase === 'enter-val' && !lineCorrection && (
         <div className="space-y-3">
-          <div className="flex items-center justify-center gap-2 rounded-2xl border border-indigo-200 bg-indigo-50/70 px-4 py-3 text-lg font-bold text-indigo-950 dark:border-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-100">
-            <CheckCircle2 className="h-5 w-5 shrink-0 text-indigo-600 dark:text-indigo-400" />
+          <div className="mq-accent-well flex items-center justify-center gap-2 rounded-2xl border border-[var(--mq-accent-soft)] px-4 py-3 text-lg font-bold text-slate-900 dark:text-white">
+            <CheckCircle2 className="mq-accent-text h-5 w-5 shrink-0" />
             <span>Calcule :</span>
             <MathDisplay latex={`${currentStep.subExprLatex} = \\; ?`} />
           </div>
@@ -214,7 +214,7 @@ export function CascadeStepsInput({
           <button
             type="button"
             onClick={() => advanceToNextStep(mistakeCount, firstMistakeNote)}
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 text-sm font-extrabold text-white shadow-sm hover:bg-indigo-700"
+            className="mq-accent-btn flex h-12 w-full items-center justify-center gap-2 rounded-xl text-sm font-extrabold shadow-sm"
           >
             <span>
               {stepIndex + 1 >= steps.length

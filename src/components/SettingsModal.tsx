@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   CheckCircle2,
   Cloud,
@@ -8,18 +8,23 @@ import {
   KeyRound,
   Loader2,
   Lock,
+  Moon,
   RefreshCw,
   Shield,
   SlidersHorizontal,
+  Sun,
   Timer,
   Trash2,
   Unlock,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
 import { ISLANDS_CATALOG, getIslandStatus } from '../core/adventure';
 import { PIN_LENGTH, validatePinFormat } from '../core/auth';
 import type { AdventureState, AppState, DriveSyncConfig, IslandId } from '../core/types';
 import { AdminUsersPanel } from './AdminUsersPanel';
+import { useDialogA11y } from './useDialogA11y';
 
 interface SettingsModalProps {
   hasActiveUser: boolean;
@@ -28,6 +33,10 @@ interface SettingsModalProps {
   mascotName: string;
   mascotSpeciesLabel?: string;
   timerEnabled: boolean;
+  theme?: 'light' | 'dark';
+  soundEnabled?: boolean;
+  onToggleTheme?: () => void;
+  onToggleSound?: () => void;
   driveConfig: DriveSyncConfig;
   activeState?: AppState;
   adventure?: AdventureState;
@@ -68,6 +77,10 @@ export function SettingsModal({
   mascotName,
   mascotSpeciesLabel = 'compagnon',
   timerEnabled,
+  theme = 'light',
+  soundEnabled = true,
+  onToggleTheme,
+  onToggleSound,
   driveConfig,
   activeState,
   adventure,
@@ -120,6 +133,14 @@ export function SettingsModal({
   } | null>(null);
 
   const [confirmReset, setConfirmReset] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  useDialogA11y({
+    containerRef: dialogRef,
+    onClose,
+    closeOnEscape: true,
+    closeOnBackOverlay: true,
+  });
 
   const buildCurrentDriveConfig = (): DriveSyncConfig => ({
     ...driveConfig,
@@ -249,26 +270,46 @@ export function SettingsModal({
   const showAdminTab = Boolean(scriptUrlInput.trim());
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
-      <div className="animate-pop-in max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-xl dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
-          <h2 className="text-lg font-bold text-slate-900 dark:text-white">Réglages</h2>
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-3 sm:p-4 backdrop-blur-xs"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="settings-modal-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="animate-pop-in flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl dark:border-slate-800 dark:bg-slate-900"
+      >
+        <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-5 py-3.5 dark:border-slate-800">
+          <h2 id="settings-modal-title" className="text-lg font-bold text-slate-900 dark:text-white">
+            Réglages
+          </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Fermer les réglages"
-            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="flex h-11 w-11 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {showAdminTab && (
-          <div className="mt-3 grid grid-cols-2 gap-1.5 rounded-xl border border-slate-200 bg-slate-50 p-1 dark:border-slate-800 dark:bg-slate-800/60">
+          <div
+            role="tablist"
+            aria-label="Sections des réglages"
+            className="mx-5 mt-3 grid shrink-0 grid-cols-2 gap-1.5 rounded-xl border border-slate-200 bg-slate-50 p-1 dark:border-slate-800 dark:bg-slate-800/60"
+          >
             <button
               type="button"
+              role="tab"
+              aria-selected={activeTab === 'general'}
               onClick={() => setActiveTab('general')}
-              className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition ${
+              className={`flex min-h-11 items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition ${
                 activeTab === 'general'
                   ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-white'
                   : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
@@ -279,10 +320,12 @@ export function SettingsModal({
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={activeTab === 'admin'}
               onClick={() => setActiveTab('admin')}
-              className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition ${
+              className={`flex min-h-11 items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition ${
                 activeTab === 'admin'
-                  ? 'bg-white text-indigo-700 shadow-xs dark:bg-slate-900 dark:text-indigo-300'
+                  ? 'mq-accent-text bg-white shadow-xs dark:bg-slate-900'
                   : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
               }`}
             >
@@ -293,7 +336,7 @@ export function SettingsModal({
         )}
 
         {activeTab === 'admin' && showAdminTab ? (
-          <div className="mt-4">
+          <div className="flex-1 overflow-y-auto px-5 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
             <AdminUsersPanel
               driveConfig={buildCurrentDriveConfig()}
               onUsersChanged={() => onAdminUsersChanged?.()}
@@ -301,7 +344,74 @@ export function SettingsModal({
             />
           </div>
         ) : (
-          <form onSubmit={handleSave} className="mt-4 space-y-5">
+          <form onSubmit={handleSave} className="flex min-h-0 flex-1 flex-col">
+            <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
+              {/* Préférences d'affichage & audio (accessibles sur mobile) */}
+              {(onToggleTheme || onToggleSound) && (
+                <div className="space-y-2">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Confort &amp; Audio
+                  </h3>
+                  {onToggleTheme && (
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={theme === 'dark'}
+                      onClick={onToggleTheme}
+                      className="flex min-h-11 w-full items-center justify-between rounded-xl border border-slate-200 bg-slate-50/80 px-3.5 py-2.5 text-left transition hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-800/60 dark:hover:bg-slate-800"
+                    >
+                      <span className="flex items-center gap-2.5 text-sm font-semibold text-slate-800 dark:text-slate-100">
+                        {theme === 'dark' ? (
+                          <Sun className="h-4.5 w-4.5 text-amber-500" />
+                        ) : (
+                          <Moon className="mq-accent-text h-4.5 w-4.5" />
+                        )}
+                        <span>Thème sombre</span>
+                      </span>
+                      <span
+                        className={`inline-flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition ${
+                          theme === 'dark' ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700'
+                        }`}
+                      >
+                        <span
+                          className={`h-5 w-5 rounded-full bg-white shadow-xs transition ${
+                            theme === 'dark' ? 'translate-x-5' : 'translate-x-0'
+                          }`}
+                        />
+                      </span>
+                    </button>
+                  )}
+                  {onToggleSound && (
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={soundEnabled}
+                      onClick={onToggleSound}
+                      className="flex min-h-11 w-full items-center justify-between rounded-xl border border-slate-200 bg-slate-50/80 px-3.5 py-2.5 text-left transition hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-800/60 dark:hover:bg-slate-800"
+                    >
+                      <span className="flex items-center gap-2.5 text-sm font-semibold text-slate-800 dark:text-slate-100">
+                        {soundEnabled ? (
+                          <Volume2 className="mq-accent-text h-4.5 w-4.5" />
+                        ) : (
+                          <VolumeX className="h-4.5 w-4.5 text-slate-500" />
+                        )}
+                        <span>Effets sonores</span>
+                      </span>
+                      <span
+                        className={`inline-flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition ${
+                          soundEnabled ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700'
+                        }`}
+                      >
+                        <span
+                          className={`h-5 w-5 rounded-full bg-white shadow-xs transition ${
+                            soundEnabled ? 'translate-x-5' : 'translate-x-0'
+                          }`}
+                        />
+                      </span>
+                    </button>
+                  )}
+                </div>
+              )}
             {hasActiveUser && (
               <div className="space-y-3.5">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -313,7 +423,7 @@ export function SettingsModal({
                     htmlFor="student-name-input"
                     className="block text-sm font-semibold text-slate-700 dark:text-slate-300"
                   >
-                    Prénom affiché (et nom du fichier .md sur Drive)
+                    Prénom affiché
                   </label>
                   <input
                     id="student-name-input"
@@ -322,7 +432,7 @@ export function SettingsModal({
                     value={nameInput}
                     readOnly={driveAuthActive}
                     onChange={(e) => setNameInput(e.target.value)}
-                    className={`mt-1.5 w-full rounded-xl border px-3.5 py-2.5 text-base focus:outline-none ${
+                    className={`mt-1.5 min-h-11 w-full rounded-xl border px-3.5 py-2.5 text-base focus-visible:ring-2 focus-visible:ring-[var(--mq-accent)]/40 ${
                       driveAuthActive
                         ? 'cursor-not-allowed border-slate-200 bg-slate-100 text-slate-500 dark:border-slate-800 dark:bg-slate-800/50 dark:text-slate-400'
                         : 'border-slate-300 bg-white text-slate-900 focus:border-[var(--mq-accent)] dark:border-slate-700 dark:bg-slate-800 dark:text-white'
@@ -348,14 +458,16 @@ export function SettingsModal({
                     maxLength={24}
                     value={mascotInput}
                     onChange={(e) => setMascotInput(e.target.value)}
-                    className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base text-slate-900 focus:border-[var(--mq-accent)] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                    className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base text-slate-900 focus:border-[var(--mq-accent)] focus-visible:ring-2 focus-visible:ring-[var(--mq-accent)]/40 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                   />
                 </div>
 
                 <button
                   type="button"
+                  role="switch"
+                  aria-checked={timerInput}
                   onClick={() => setTimerInput((v) => !v)}
-                  className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-slate-50/80 px-3.5 py-3 text-left transition hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-800/60 dark:hover:bg-slate-800"
+                  className="flex min-h-11 w-full items-center justify-between rounded-xl border border-slate-200 bg-slate-50/80 px-3.5 py-3 text-left transition hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-800/60 dark:hover:bg-slate-800"
                 >
                   <div className="flex items-center gap-2.5 pr-3">
                     <Timer className="mq-accent-text h-4.5 w-4.5 shrink-0" />
@@ -396,10 +508,11 @@ export function SettingsModal({
                 <div className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-800/40">
                   <div className="grid gap-2 sm:grid-cols-3">
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300">
+                      <label htmlFor="student-current-pin" className="block text-[11px] font-bold text-slate-700 dark:text-slate-300">
                         PIN actuel
                       </label>
                       <input
+                        id="student-current-pin"
                         type="password"
                         inputMode="numeric"
                         maxLength={PIN_LENGTH}
@@ -411,14 +524,15 @@ export function SettingsModal({
                           setPinChangeFeedback(null);
                         }}
                         placeholder="••••••"
-                        className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-center font-mono text-sm font-bold tracking-widest text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                        className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-center font-mono text-sm font-bold tracking-widest text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300">
+                      <label htmlFor="student-new-pin" className="block text-[11px] font-bold text-slate-700 dark:text-slate-300">
                         Nouveau PIN
                       </label>
                       <input
+                        id="student-new-pin"
                         type="password"
                         inputMode="numeric"
                         maxLength={PIN_LENGTH}
@@ -430,14 +544,15 @@ export function SettingsModal({
                           setPinChangeFeedback(null);
                         }}
                         placeholder="••••••"
-                        className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-center font-mono text-sm font-bold tracking-widest text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                        className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-center font-mono text-sm font-bold tracking-widest text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300">
+                      <label htmlFor="student-confirm-pin" className="block text-[11px] font-bold text-slate-700 dark:text-slate-300">
                         Confirmer
                       </label>
                       <input
+                        id="student-confirm-pin"
                         type="password"
                         inputMode="numeric"
                         maxLength={PIN_LENGTH}
@@ -449,7 +564,7 @@ export function SettingsModal({
                           setPinChangeFeedback(null);
                         }}
                         placeholder="••••••"
-                        className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-center font-mono text-sm font-bold tracking-widest text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                        className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-center font-mono text-sm font-bold tracking-widest text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                       />
                     </div>
                   </div>
@@ -471,7 +586,7 @@ export function SettingsModal({
                       type="button"
                       disabled={changingPin}
                       onClick={() => void handleChangePinSubmit()}
-                      className="flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-indigo-700 disabled:opacity-50"
+                      className="mq-accent-btn flex min-h-11 items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold disabled:opacity-50"
                     >
                       {changingPin && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                       <span>Modifier mon code PIN</span>
@@ -502,12 +617,12 @@ export function SettingsModal({
                 {driveAuthActive ? (
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
                     <span>
-                      En mode classe, le déblocage d’îles (*Mode Révision*) et l’*Accès libre* sont pilotés depuis l’**Espace Admin / Classe**.
+                      En mode classe, le déblocage d’îles (<em>Mode Révision</em>) et l’<em>Accès libre</em> sont pilotés depuis l’<strong>Espace Admin / Classe</strong>.
                     </span>
                     <button
                       type="button"
                       onClick={() => setActiveTab('admin')}
-                      className="rounded-lg bg-amber-600 px-3 py-1 text-[11px] font-bold text-white hover:bg-amber-700"
+                      className="min-h-10 rounded-lg bg-amber-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-amber-800"
                     >
                       Ouvrir l’Espace Admin
                     </button>
@@ -522,18 +637,19 @@ export function SettingsModal({
                         type="password"
                         inputMode="numeric"
                         maxLength={4}
+                        aria-label="Code PIN parent à 4 chiffres"
                         value={pinAttempt}
                         onChange={(e) => {
                           setPinAttempt(e.target.value.replace(/\D/g, '').slice(0, 4));
                           setPinError(null);
                         }}
                         placeholder="••••"
-                        className="w-32 rounded-xl border border-slate-300 bg-white px-3 py-2 text-center text-sm font-bold tracking-widest text-slate-900 focus:border-amber-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                        className="min-h-11 w-32 rounded-xl border border-slate-300 bg-white px-3 py-2 text-center text-sm font-bold tracking-widest text-slate-900 focus:border-amber-500 focus-visible:ring-2 focus-visible:ring-amber-500/40 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                       />
                       <button
                         type="button"
                         onClick={handleUnlockParent}
-                        className="rounded-xl bg-amber-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-amber-700"
+                        className="min-h-11 rounded-xl bg-amber-700 px-4 py-2 text-xs font-bold text-white hover:bg-amber-800"
                       >
                         Déverrouiller
                       </button>
@@ -548,8 +664,10 @@ export function SettingsModal({
                   <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-800/40">
                     <button
                       type="button"
+                      role="switch"
+                      aria-checked={freeAccessInput}
                       onClick={() => setFreeAccessInput((v) => !v)}
-                      className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-left transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
+                      className="flex min-h-11 w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-left transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
                     >
                       <div className="pr-3">
                         <div className="text-xs font-bold text-slate-800 dark:text-slate-100">
@@ -577,9 +695,9 @@ export function SettingsModal({
                         Déblocage ciblé d’îles (Mode Révision avant un contrôle)
                       </div>
                       <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                        Ouvre les chapitres d’une île pour réviser sans attendre les étoiles. Les mascottes et coffres restent liés aux vraies étoiles gagnées.
+                        Ouvre les chapitres d’une île pour réviser sans attendre les étoiles. Les compagnons gardiens et les phares restent liés aux vraies étoiles gagnées.
                       </p>
-                      <div className="grid gap-1.5 pt-1 sm:grid-cols-2">
+                      <div className="grid grid-cols-1 gap-1.5 pt-1">
                         {ISLANDS_CATALOG.filter((isl) => isl.id !== 'island-1').map((isl) => {
                           const status = activeState
                             ? getIslandStatus(activeState, isl.id)
@@ -589,7 +707,7 @@ export function SettingsModal({
                           return (
                             <label
                               key={isl.id}
-                              className={`flex cursor-pointer items-center gap-2 rounded-xl border px-2.5 py-2 text-xs font-semibold ${
+                              className={`flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2 text-xs font-semibold ${
                                 naturallyOpen
                                   ? 'border-emerald-200 bg-emerald-50/70 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-300'
                                   : 'border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
@@ -600,13 +718,13 @@ export function SettingsModal({
                                 checked={checked}
                                 disabled={naturallyOpen}
                                 onChange={() => !naturallyOpen && toggleOverrideIsland(isl.id)}
-                                className="h-4 w-4 rounded border-slate-300 text-amber-600 focus:ring-amber-500"
+                                className="h-4 w-4 shrink-0 rounded border-slate-300 text-amber-600 focus:ring-amber-500"
                               />
-                              <span className="truncate">
+                              <span className="leading-snug">
                                 [{isl.code}] {isl.name} — {isl.mathSubtitle}
                               </span>
                               {naturallyOpen && (
-                                <span className="ml-auto text-[10px] font-bold">⭐ OK</span>
+                                <span className="ml-auto shrink-0 text-[10px] font-bold">⭐ OK</span>
                               )}
                             </label>
                           );
@@ -634,13 +752,13 @@ export function SettingsModal({
                             setPinError(null);
                           }}
                           placeholder="Laisser vide pour aucun code"
-                          className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 pr-10 text-xs text-slate-900 focus:border-amber-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                          className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 pr-12 text-xs text-slate-900 focus:border-amber-500 focus-visible:ring-2 focus-visible:ring-amber-500/40 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                         />
                         <button
                           type="button"
                           onClick={() => setShowParentPin((s) => !s)}
                           aria-label={showParentPin ? 'Masquer le PIN' : 'Afficher le PIN'}
-                          className="absolute inset-y-0 right-2 flex items-center text-slate-400 hover:text-slate-600"
+                          className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
                         >
                           {showParentPin ? (
                             <EyeOff className="h-4 w-4" />
@@ -661,15 +779,19 @@ export function SettingsModal({
             )}
 
             {/* Section Synchronisation Google Drive */}
-            <div className="space-y-3 border-t border-slate-200 pt-4 dark:border-slate-800">
-              <div className="flex items-center gap-2">
-                <Cloud className="h-4.5 w-4.5 text-indigo-600 dark:text-indigo-400" />
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                  Synchronisation Google Drive (Apps Script)
-                </h3>
-              </div>
+            <details className="space-y-3 border-t border-slate-200 pt-4 dark:border-slate-800" open={Boolean(scriptUrlInput.trim())}>
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                <span className="flex items-center gap-2">
+                  <Cloud className="mq-accent-text h-4.5 w-4.5" />
+                  <span>Synchronisation Google Drive (Parent / Classe)</span>
+                </span>
+                <span className="text-[11px] font-semibold normal-case text-slate-500 dark:text-slate-400">
+                  {scriptUrlInput.trim() ? 'Configuré' : 'Optionnel'}
+                </span>
+              </summary>
+              <div className="mt-2 space-y-3">
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Déploie le fichier <code>google-apps-script/Code.gs</code> en Application Web puis renseigne son URL <code>.../exec</code>. Aucun code secret global n’est nécessaire côté élève.
+                Connecte un script Google Apps Script déployé pour sauvegarder automatiquement la progression et les fiches Markdown sur Drive.
               </p>
 
               <div>
@@ -685,29 +807,30 @@ export function SettingsModal({
                   value={scriptUrlInput}
                   onChange={(e) => setScriptUrlInput(e.target.value)}
                   placeholder="https://script.google.com/macros/s/.../exec"
-                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[var(--mq-accent)] focus-visible:ring-2 focus-visible:ring-[var(--mq-accent)]/40 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 />
               </div>
 
               <details className="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 dark:border-slate-800 dark:bg-slate-800/40">
-                <summary className="cursor-pointer text-xs font-semibold text-slate-600 dark:text-slate-300">
-                  Option avancée (clé globale héritée SECRET_TOKEN)
+                <summary className="flex min-h-9 cursor-pointer items-center text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  Configuration avancée (clé globale héritée)
                 </summary>
                 <div className="mt-2">
                   <div className="relative">
                     <input
                       id="drive-token-input"
                       type={showToken ? 'text' : 'password'}
+                      aria-label="Clé globale héritée SECRET_TOKEN"
                       value={secretTokenInput}
                       onChange={(e) => setSecretTokenInput(e.target.value)}
                       placeholder="Laisser vide en mode classe"
-                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 pr-10 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                      className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 pr-12 text-xs text-slate-900 focus:border-[var(--mq-accent)] focus-visible:ring-2 focus-visible:ring-[var(--mq-accent)]/40 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                     />
                     <button
                       type="button"
                       onClick={() => setShowToken((s) => !s)}
                       aria-label={showToken ? 'Masquer la clé' : 'Afficher la clé'}
-                      className="absolute inset-y-0 right-2 flex items-center text-slate-400 hover:text-slate-600"
+                      className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
                     >
                       {showToken ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
@@ -717,8 +840,10 @@ export function SettingsModal({
 
               <button
                 type="button"
+                role="switch"
+                aria-checked={autoSyncInput}
                 onClick={() => setAutoSyncInput((v) => !v)}
-                className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2.5 text-left transition hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-800/60 dark:hover:bg-slate-800"
+                className="flex min-h-11 w-full items-center justify-between rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2.5 text-left transition hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-800/60 dark:hover:bg-slate-800"
               >
                 <span className="text-xs font-semibold text-slate-800 dark:text-slate-100">
                   Synchronisation automatique après chaque session
@@ -741,7 +866,7 @@ export function SettingsModal({
                   type="button"
                   onClick={handleTest}
                   disabled={testingDrive || !scriptUrlInput.trim()}
-                  className="flex h-9 items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 text-xs font-bold text-indigo-700 transition hover:bg-indigo-100 disabled:opacity-50 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-300"
+                  className="flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 text-xs font-bold text-slate-800 transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                 >
                   {testingDrive ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -756,7 +881,7 @@ export function SettingsModal({
                     type="button"
                     onClick={handleManualSync}
                     disabled={syncingNow || !scriptUrlInput.trim()}
-                    className="flex h-9 items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-xs font-bold text-emerald-700 transition hover:bg-emerald-100 disabled:opacity-50 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+                    className="flex min-h-11 items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100 disabled:opacity-50 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
                   >
                     <RefreshCw className={`h-3.5 w-3.5 ${syncingNow ? 'animate-spin' : ''}`} />
                     <span>Synchroniser maintenant</span>
@@ -775,68 +900,73 @@ export function SettingsModal({
                   {driveFeedback.message}
                 </div>
               )}
+              </div>
+            </details>
+
+            {hasActiveUser && onResetStats && (
+              <details className="border-t border-slate-200 pt-3 dark:border-slate-800">
+                <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-xs font-bold uppercase tracking-wider text-rose-700 dark:text-rose-400">
+                  <Trash2 className="h-4 w-4" />
+                  <span>Zone de danger — Réinitialiser la progression</span>
+                </summary>
+                <div className="mt-2">
+                  {!confirmReset ? (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmReset(true)}
+                      className="flex min-h-11 items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-100 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                      <span>Réinitialiser les scores, XP et badges</span>
+                    </button>
+                  ) : (
+                    <div className="rounded-xl border border-rose-300 bg-rose-50 p-3 dark:border-rose-800 dark:bg-rose-950/50">
+                      <p className="text-sm font-medium text-rose-900 dark:text-rose-200">
+                        Effacer toutes les statistiques, XP, bambous et badges de {studentName} ?
+                      </p>
+                      <div className="mt-2.5 flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onResetStats();
+                            setConfirmReset(false);
+                            onClose();
+                          }}
+                          className="min-h-11 rounded-xl bg-rose-700 px-4 py-2 text-xs font-bold text-white hover:bg-rose-800"
+                        >
+                          Oui, tout effacer
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmReset(false)}
+                          className="min-h-11 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                        >
+                          Annuler
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </details>
+            )}
             </div>
 
-            <div className="flex justify-end gap-2 pt-1">
+            <div className="flex shrink-0 justify-end gap-2 border-t border-slate-100 bg-white px-5 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] dark:border-slate-800 dark:bg-slate-900">
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                className="min-h-11 rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
               >
                 Annuler
               </button>
               <button
                 type="submit"
-                className="mq-accent-btn rounded-xl px-4 py-2 text-sm font-bold shadow-xs"
+                className="mq-accent-btn min-h-11 rounded-xl px-5 py-2 text-sm font-bold shadow-xs"
               >
                 Enregistrer
               </button>
             </div>
           </form>
-        )}
-
-        {activeTab === 'general' && hasActiveUser && onResetStats && (
-          <div className="mt-6 border-t border-slate-200 pt-4 dark:border-slate-800">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Progression du profil
-            </h3>
-            {!confirmReset ? (
-              <button
-                type="button"
-                onClick={() => setConfirmReset(true)}
-                className="mt-2 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-100 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300"
-              >
-                <Trash2 className="h-4 w-4" />
-                <span>Réinitialiser les scores, XP et badges</span>
-              </button>
-            ) : (
-              <div className="mt-2 rounded-xl border border-rose-300 bg-rose-50 p-3 dark:border-rose-800 dark:bg-rose-950/50">
-                <p className="text-sm font-medium text-rose-900 dark:text-rose-200">
-                  Effacer toutes les statistiques, XP, bambous et badges de {studentName} ?
-                </p>
-                <div className="mt-2.5 flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onResetStats();
-                      setConfirmReset(false);
-                      onClose();
-                    }}
-                    className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-rose-700"
-                  >
-                    Oui, tout effacer
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmReset(false)}
-                    className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-                  >
-                    Annuler
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
         )}
       </div>
     </div>

@@ -26,13 +26,13 @@ export function MascotBubble({
 }: MascotBubbleProps) {
   return (
     <div
-      className={`flex items-center gap-3 rounded-2xl border border-orange-200/70 bg-white/90 shadow-xs dark:border-slate-800 dark:bg-slate-900/90 ${
+      className={`flex items-center gap-3 rounded-2xl border border-[var(--mq-accent-soft)] bg-white/90 shadow-xs dark:border-slate-800 dark:bg-slate-900/90 ${
         compact ? 'px-3 py-2' : 'px-4 py-3'
       }`}
     >
       <MascotAvatar species={species} mood={mood} accessory={accessory} size={size} />
       <div className="min-w-0 flex-1">
-        <div className="text-[11px] font-extrabold uppercase tracking-wider text-orange-600 dark:text-orange-400">
+        <div className="mq-accent-text text-[11px] font-extrabold uppercase tracking-wider">
           {mascotName}
         </div>
         <p className="text-sm font-medium leading-snug text-slate-700 dark:text-slate-200">

@@ -25,7 +25,7 @@ function TreeBranch({ node, isRoot = false }: { node: TreeNodeDisplay; isRoot?: 
       <div
         className={`rounded-xl border px-3 py-1.5 text-center shadow-sm ${
           isRoot
-            ? 'border-indigo-400 bg-indigo-50 ring-2 ring-indigo-500/20 dark:border-indigo-500 dark:bg-indigo-950/60'
+            ? 'mq-accent-card-active'
             : isLeaf
               ? 'border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800'
               : 'border-slate-300 bg-slate-50 dark:border-slate-600 dark:bg-slate-800/80'
@@ -85,13 +85,13 @@ export function DecompositionPanel({
   return (
     <div className="mt-4 space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
       <div className="flex items-start gap-2.5">
-        <div className="mt-0.5 rounded-lg bg-indigo-100 p-1.5 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+        <div className="mq-accent-pill mt-0.5 rounded-lg p-1.5">
           <GitFork className="h-4 w-4" />
         </div>
         <div>
-          <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+          <h3 className="text-sm font-bold text-slate-900 dark:text-white">
             Comprendre étape par étape
-          </h4>
+          </h3>
           <p className="text-sm text-slate-600 dark:text-slate-300">{summary}</p>
         </div>
       </div>

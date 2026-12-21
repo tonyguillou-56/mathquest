@@ -10,6 +10,7 @@ import {
   moveLeft,
   moveRight,
   tokensToLatex,
+  tokensToPlainDisplay,
 } from '../core/mathTokens';
 import { MathDisplay } from './MathDisplay';
 
@@ -51,6 +52,7 @@ function TokenSequence({
   onSelectCursor,
   disabled,
   placeholder,
+  slotLabel,
 }: {
   tokens: MathToken[];
   path: CursorPosition['path'];
@@ -58,6 +60,7 @@ function TokenSequence({
   onSelectCursor: (pos: CursorPosition) => void;
   disabled?: boolean;
   placeholder?: string;
+  slotLabel?: string;
 }) {
   const isActiveList = samePath(path, cursor.path);
 
@@ -66,6 +69,7 @@ function TokenSequence({
       <button
         type="button"
         disabled={disabled}
+        aria-label={slotLabel ? `Saisir le ${slotLabel.toLowerCase()}` : undefined}
         onClick={(e) => {
           e.stopPropagation();
           onSelectCursor({ path, index: 0 });
@@ -79,7 +83,7 @@ function TokenSequence({
         {isActiveList ? (
           <Caret />
         ) : (
-          <span className="text-sm font-medium text-slate-400 dark:text-slate-400">
+          <span className="text-sm font-medium text-slate-500 dark:text-slate-400">
             {placeholder ?? '□'}
           </span>
         )}
@@ -126,7 +130,9 @@ function TokenSequence({
           <span key={tok.id} className="inline-flex items-center">
             {showCaretBefore && <Caret />}
             <span className="mx-1.5 inline-flex flex-col items-center rounded-lg border border-slate-200 bg-white/70 px-2 py-1 dark:border-slate-700 dark:bg-slate-800/60">
-              <span
+              <div
+                role="group"
+                aria-label="Numérateur"
                 onClick={(e) => {
                   e.stopPropagation();
                   if (!disabled) {
@@ -136,7 +142,7 @@ function TokenSequence({
                     });
                   }
                 }}
-                className="flex min-h-8 min-w-10 items-center justify-center px-1"
+                className="flex min-h-8 min-w-10 cursor-text items-center justify-center px-1"
               >
                 <TokenSequence
                   tokens={tok.num}
@@ -144,10 +150,13 @@ function TokenSequence({
                   cursor={cursor}
                   onSelectCursor={onSelectCursor}
                   disabled={disabled}
+                  slotLabel="Numérateur"
                 />
-              </span>
+              </div>
               <span className="my-1 h-0.5 w-full min-w-12 rounded-full bg-slate-700 dark:bg-slate-200" />
-              <span
+              <div
+                role="group"
+                aria-label="Dénominateur"
                 onClick={(e) => {
                   e.stopPropagation();
                   if (!disabled) {
@@ -157,7 +166,7 @@ function TokenSequence({
                     });
                   }
                 }}
-                className="flex min-h-8 min-w-10 items-center justify-center px-1"
+                className="flex min-h-8 min-w-10 cursor-text items-center justify-center px-1"
               >
                 <TokenSequence
                   tokens={tok.den}
@@ -165,8 +174,9 @@ function TokenSequence({
                   cursor={cursor}
                   onSelectCursor={onSelectCursor}
                   disabled={disabled}
+                  slotLabel="Dénominateur"
                 />
-              </span>
+              </div>
             </span>
           </span>
         );
@@ -327,23 +337,26 @@ export function MathEditor({
   ];
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       {/* Zone d'affichage interactive (pas d'<input> natif pour bloquer le clavier Android) */}
       <div
         role="textbox"
+        tabIndex={0}
+        aria-readonly="false"
         aria-label="Zone de saisie mathématique"
+        aria-valuetext={empty ? 'Vide' : tokensToPlainDisplay(tokens)}
         onClick={() => {
           if (!disabled) {
             onChange(tokens, { path: [], index: tokens.length });
           }
         }}
-        className="min-h-20 cursor-text rounded-2xl border-2 border-[var(--mq-accent-soft)] bg-white px-4 py-3 shadow-inner transition focus-within:border-[var(--mq-accent)] dark:border-slate-700 dark:bg-slate-900"
+        className="min-h-14 cursor-text rounded-2xl border-2 border-[var(--mq-accent-soft)] bg-white px-3 py-2 shadow-inner transition focus-within:border-[var(--mq-accent)] dark:border-slate-700 dark:bg-slate-900"
       >
-        <div className="flex min-h-12 flex-wrap items-center justify-center gap-1">
+        <div className="flex min-h-10 flex-wrap items-center justify-center gap-1">
           {empty ? (
-            <span className="flex items-center gap-1 text-slate-400 dark:text-slate-500">
+            <span className="flex items-center gap-1 text-slate-500 dark:text-slate-400">
               <Caret />
-              <span className="text-base">{placeholder}</span>
+              <span className="text-sm sm:text-base">{placeholder}</span>
             </span>
           ) : (
             <TokenSequence
@@ -356,7 +369,7 @@ export function MathEditor({
           )}
         </div>
         {!empty && (
-          <div className="mt-2 flex items-center justify-center border-t border-slate-100 pt-2 text-sm text-slate-500 dark:border-slate-800 dark:text-slate-400">
+          <div className="mt-1.5 flex items-center justify-center border-t border-slate-100 pt-1.5 text-sm text-slate-500 dark:border-slate-800 dark:text-slate-400">
             <span className="mr-2 text-xs font-medium uppercase tracking-wider">Aperçu :</span>
             <MathDisplay latex={latexPreview} className="text-base text-slate-800 dark:text-slate-100" />
           </div>
@@ -364,7 +377,7 @@ export function MathEditor({
       </div>
 
       {/* Clavier virtuel mathématique dédié tablette */}
-      <div className="rounded-2xl border border-slate-200 bg-slate-100/90 p-2.5 sm:p-3 dark:border-slate-800 dark:bg-slate-900/90">
+      <div className="rounded-2xl border border-slate-200 bg-slate-100/90 p-2 sm:p-2.5 dark:border-slate-800 dark:bg-slate-900/90">
         {/* Ligne de navigation et parenthèses/fraction/signe */}
         {(() => {
           const showSignBtn = !allowOperators && allowNegative;
@@ -384,7 +397,7 @@ export function MathEditor({
                     type="button"
                     disabled={disabled}
                     onClick={() => handleChar('(')}
-                    className="h-12 rounded-xl bg-white text-lg font-bold text-slate-800 shadow-sm ring-1 ring-slate-200 active:scale-95 disabled:opacity-50 dark:bg-slate-800 dark:text-slate-100 dark:ring-slate-700"
+                    className="h-11 rounded-xl bg-white text-lg font-bold text-slate-800 shadow-sm ring-1 ring-slate-200 active:scale-95 disabled:opacity-50 dark:bg-slate-800 dark:text-slate-100 dark:ring-slate-700"
                   >
                     (
                   </button>
@@ -392,7 +405,7 @@ export function MathEditor({
                     type="button"
                     disabled={disabled}
                     onClick={() => handleChar(')')}
-                    className="h-12 rounded-xl bg-white text-lg font-bold text-slate-800 shadow-sm ring-1 ring-slate-200 active:scale-95 disabled:opacity-50 dark:bg-slate-800 dark:text-slate-100 dark:ring-slate-700"
+                    className="h-11 rounded-xl bg-white text-lg font-bold text-slate-800 shadow-sm ring-1 ring-slate-200 active:scale-95 disabled:opacity-50 dark:bg-slate-800 dark:text-slate-100 dark:ring-slate-700"
                   >
                     )
                   </button>
@@ -404,7 +417,7 @@ export function MathEditor({
                   disabled={disabled}
                   onClick={handleToggleSign}
                   title="Signe négatif (− / +)"
-                  className="mq-accent-key h-12 rounded-xl text-lg font-extrabold shadow-sm active:scale-95 disabled:opacity-50"
+                  className="mq-accent-key h-11 rounded-xl text-lg font-extrabold shadow-sm active:scale-95 disabled:opacity-50"
                 >
                   +/−
                 </button>
@@ -415,7 +428,7 @@ export function MathEditor({
                   disabled={disabled}
                   onClick={handleFraction}
                   title="Insérer une fraction"
-                  className="mq-accent-key flex h-12 flex-col items-center justify-center rounded-xl shadow-sm active:scale-95 disabled:opacity-50"
+                  className="mq-accent-key flex h-11 flex-col items-center justify-center rounded-xl shadow-sm active:scale-95 disabled:opacity-50"
                 >
                   <span className="text-[11px] leading-none font-bold">□</span>
                   <span className="my-0.5 h-0.5 w-5 rounded-full bg-current" />
@@ -429,7 +442,7 @@ export function MathEditor({
                 disabled={disabled}
                 onClick={handleMoveLeft}
                 aria-label="Curseur à gauche"
-                className="flex h-12 items-center justify-center rounded-xl bg-white text-slate-700 shadow-sm ring-1 ring-slate-200 active:scale-95 disabled:opacity-50 dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-700"
+                className="flex h-11 items-center justify-center rounded-xl bg-white text-slate-700 shadow-sm ring-1 ring-slate-200 active:scale-95 disabled:opacity-50 dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-700"
               >
                 <ArrowLeft className="h-5 w-5" />
               </button>
@@ -438,7 +451,7 @@ export function MathEditor({
                 disabled={disabled}
                 onClick={handleMoveRight}
                 aria-label="Curseur à droite"
-                className="flex h-12 items-center justify-center rounded-xl bg-white text-slate-700 shadow-sm ring-1 ring-slate-200 active:scale-95 disabled:opacity-50 dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-700"
+                className="flex h-11 items-center justify-center rounded-xl bg-white text-slate-700 shadow-sm ring-1 ring-slate-200 active:scale-95 disabled:opacity-50 dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-700"
               >
                 <ArrowRight className="h-5 w-5" />
               </button>
@@ -447,7 +460,7 @@ export function MathEditor({
                 disabled={disabled}
                 onClick={handleBackspace}
                 aria-label="Effacer un caractère"
-                className="flex h-12 items-center justify-center rounded-xl bg-amber-50 text-amber-700 shadow-sm ring-1 ring-amber-200 active:scale-95 disabled:opacity-50 dark:bg-amber-950/50 dark:text-amber-300 dark:ring-amber-800"
+                className="flex h-11 items-center justify-center rounded-xl bg-amber-50 text-amber-700 shadow-sm ring-1 ring-amber-200 active:scale-95 disabled:opacity-50 dark:bg-amber-950/50 dark:text-amber-300 dark:ring-amber-800"
               >
                 <Delete className="h-5 w-5" />
               </button>
@@ -507,7 +520,7 @@ export function MathEditor({
                 type="button"
                 disabled={disabled}
                 onClick={() => handleChar(d)}
-                className="h-13 rounded-xl bg-white text-xl font-bold text-slate-900 shadow-sm ring-1 ring-slate-200 transition hover:bg-slate-50 active:scale-95 disabled:opacity-50 dark:bg-slate-800 dark:text-white dark:ring-slate-700 dark:hover:bg-slate-700"
+                className="h-11 sm:h-12 rounded-xl bg-white text-xl font-bold text-slate-900 shadow-sm ring-1 ring-slate-200 transition hover:bg-slate-50 active:scale-95 disabled:opacity-50 dark:bg-slate-800 dark:text-white dark:ring-slate-700 dark:hover:bg-slate-700"
               >
                 {d}
               </button>
@@ -517,7 +530,7 @@ export function MathEditor({
               disabled={disabled}
               onClick={handleClear}
               title="Tout effacer"
-              className="flex h-13 items-center justify-center gap-1 rounded-xl bg-slate-200/80 text-sm font-semibold text-slate-700 shadow-sm active:scale-95 disabled:opacity-50 dark:bg-slate-800/70 dark:text-slate-300"
+              className="flex h-11 sm:h-12 items-center justify-center gap-1 rounded-xl bg-slate-200/80 text-sm font-semibold text-slate-700 shadow-sm active:scale-95 disabled:opacity-50 dark:bg-slate-800/70 dark:text-slate-300"
             >
               <RotateCcw className="h-4 w-4" />
               <span>Effacer</span>
@@ -526,7 +539,7 @@ export function MathEditor({
               type="button"
               disabled={disabled}
               onClick={() => handleChar('0')}
-              className={`h-13 rounded-xl bg-white text-xl font-bold text-slate-900 shadow-sm ring-1 ring-slate-200 transition hover:bg-slate-50 active:scale-95 disabled:opacity-50 dark:bg-slate-800 dark:text-white dark:ring-slate-700 dark:hover:bg-slate-700 ${
+              className={`h-11 sm:h-12 rounded-xl bg-white text-xl font-bold text-slate-900 shadow-sm ring-1 ring-slate-200 transition hover:bg-slate-50 active:scale-95 disabled:opacity-50 dark:bg-slate-800 dark:text-white dark:ring-slate-700 dark:hover:bg-slate-700 ${
                 allowDecimal ? '' : 'col-span-2'
               }`}
             >
@@ -537,7 +550,7 @@ export function MathEditor({
                 type="button"
                 disabled={disabled}
                 onClick={() => handleChar(',')}
-                className="h-13 rounded-xl bg-white text-2xl font-bold text-slate-900 shadow-sm ring-1 ring-slate-200 transition hover:bg-slate-50 active:scale-95 disabled:opacity-50 dark:bg-slate-800 dark:text-white dark:ring-slate-700 dark:hover:bg-slate-700"
+                className="h-11 sm:h-12 rounded-xl bg-white text-2xl font-bold text-slate-900 shadow-sm ring-1 ring-slate-200 transition hover:bg-slate-50 active:scale-95 disabled:opacity-50 dark:bg-slate-800 dark:text-white dark:ring-slate-700 dark:hover:bg-slate-700"
               >
                 ,
               </button>
@@ -553,7 +566,7 @@ export function MathEditor({
                   disabled={disabled}
                   title={op.title}
                   onClick={() => handleChar(op.value)}
-                  className="mq-accent-key h-13 rounded-xl text-2xl font-bold shadow-sm transition active:scale-95 disabled:opacity-50"
+                  className="mq-accent-key h-11 sm:h-12 rounded-xl text-2xl font-bold shadow-sm transition active:scale-95 disabled:opacity-50"
                 >
                   {op.label}
                 </button>
@@ -567,7 +580,7 @@ export function MathEditor({
           type="button"
           disabled={disabled || empty}
           onClick={onSubmit}
-          className="mq-accent-btn mt-2.5 flex h-13 w-full items-center justify-center gap-2 rounded-xl text-base font-bold shadow-md transition active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 disabled:shadow-none dark:disabled:bg-slate-800 dark:disabled:text-slate-500"
+          className="mq-accent-btn mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-xl text-base font-bold shadow-md transition active:scale-[0.99] disabled:cursor-not-allowed sm:h-12"
         >
           <Check className="h-5 w-5" />
           <span>Valider</span>

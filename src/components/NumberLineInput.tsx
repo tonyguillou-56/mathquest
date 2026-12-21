@@ -84,18 +84,20 @@ export function NumberLineInput({
 
   return (
     <div className="space-y-4">
-      <div className="overflow-x-auto rounded-2xl border-2 border-indigo-200 bg-white p-3 shadow-inner dark:border-slate-700 dark:bg-slate-900">
-        <div className="mb-1 text-center text-xs font-semibold text-slate-500 dark:text-slate-400">
+      <div className="overflow-x-auto rounded-2xl border-2 border-[var(--mq-accent-soft)] bg-white p-3 shadow-inner dark:border-slate-700 dark:bg-slate-900">
+        <div className="mb-1 text-center text-xs font-semibold text-slate-600 dark:text-slate-300">
           Touche une graduation sur la droite pour placer le point {pointLabel}
         </div>
         <svg
           viewBox={`0 0 ${width} ${height}`}
           className="mx-auto w-full max-w-2xl select-none"
           role="slider"
+          tabIndex={0}
           aria-label={`Placer le point ${pointLabel} sur la droite`}
           aria-valuemin={min}
           aria-valuemax={max}
           aria-valuenow={value ?? 0}
+          aria-valuetext={value !== null ? String(value) : 'Non placé'}
         >
           <line
             x1={padX - 14}
@@ -168,7 +170,7 @@ export function NumberLineInput({
                       cx={x}
                       cy={lineY}
                       r="8"
-                      className="fill-orange-500 stroke-white dark:stroke-slate-900"
+                      className="fill-[var(--mq-accent)] stroke-white dark:stroke-slate-900"
                       strokeWidth="2.5"
                     />
                     <rect
@@ -177,7 +179,7 @@ export function NumberLineInput({
                       width="26"
                       height="22"
                       rx="7"
-                      className="fill-orange-500"
+                      className="fill-[var(--mq-accent)]"
                     />
                     <text
                       x={x}
@@ -212,7 +214,7 @@ export function NumberLineInput({
           type="button"
           disabled={disabled || value === null}
           onClick={onSubmit}
-          className="flex h-13 flex-1 items-center justify-center gap-2 rounded-xl bg-indigo-600 text-base font-bold text-white shadow-md shadow-indigo-600/20 transition hover:bg-indigo-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 disabled:shadow-none dark:disabled:bg-slate-800 dark:disabled:text-slate-500"
+          className="mq-accent-btn flex h-12 flex-1 items-center justify-center gap-2 rounded-xl text-base font-bold shadow-md transition active:scale-[0.99] disabled:cursor-not-allowed"
         >
           <Check className="h-5 w-5" />
           <span>Valider la position</span>

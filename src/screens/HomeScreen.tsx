@@ -6,7 +6,6 @@ import {
   CalendarCheck2,
   Compass,
   Crown,
-  Flame,
   LayoutList,
   Lock,
   Sparkles,
@@ -67,6 +66,7 @@ export function HomeScreen({
 }: HomeScreenProps) {
   const [viewMode, setViewMode] = useState<'map' | 'domains'>('map');
   const [selectedDomain, setSelectedDomain] = useState<'all' | CurriculumDomainId>('all');
+  const [dailyLength, setDailyLength] = useState<5 | 10>(5);
   const [diplomaOpen, setDiplomaOpen] = useState(false);
 
   const adventureSummary = getAdventureSummary(state);
@@ -179,7 +179,7 @@ export function HomeScreen({
             <div
               className="h-full rounded-full transition-all duration-500"
               style={{
-                width: `${Math.max(4, overall)}%`,
+                width: `${overall > 0 ? Math.max(4, overall) : 0}%`,
                 backgroundImage: 'linear-gradient(90deg, var(--mq-hero-from), #10b981)',
               }}
             />
@@ -230,231 +230,109 @@ export function HomeScreen({
   );
 
   return (
-    <div className="space-y-6">
-      {/* Bannière d'accueil cosy avec mascotte & progression XP */}
-      <section className="mq-hero-gradient rounded-3xl p-5 text-white shadow-lg sm:p-6">
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-4">
+    <div className="space-y-4 sm:space-y-5">
+      {/* Bannière d'accueil allégée (Bambous & Série restent dans le Header) */}
+      <section className="mq-hero-gradient rounded-3xl p-4 text-white shadow-lg sm:p-5">
+        <div className="flex flex-col gap-3.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3.5">
             <button
               type="button"
               onClick={onOpenRewards}
+              aria-label={`Personnaliser ${activeMascotName}`}
               title={`Personnaliser ${activeMascotName}`}
-              className="flex h-22 w-22 shrink-0 items-center justify-center rounded-3xl bg-white/20 p-1 shadow-inner backdrop-blur-xs transition hover:scale-105"
+              className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-slate-950/20 p-1 shadow-inner transition hover:scale-105 sm:h-18 sm:w-18"
             >
               <MascotAvatar
                 species={state.progression.equippedSpecies}
                 mood={state.stats.currentStreak >= 3 ? 'excited' : 'happy'}
                 accessory={state.progression.equippedAccessory}
-                size="lg"
+                size="md"
               />
             </button>
 
             <div className="min-w-0">
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-xs font-bold backdrop-blur-xs">
-                <Sparkles className="h-3.5 w-3.5" />
-                <span>
-                  Niveau {levelInfo.level} • {levelInfo.rankTitle}
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-slate-950/25 px-2.5 py-0.5 text-xs font-bold">
+                <Sparkles className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">
+                  Nv. {levelInfo.level} • {levelInfo.rankTitle}
                 </span>
               </div>
-              <h1 className="mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl">
+              <h1 className="mt-1 text-xl font-extrabold tracking-tight sm:text-2xl">
                 Bonjour {state.profile.name} !
               </h1>
-              <p className="mt-1 text-sm text-white/90">{welcomeMessage}</p>
+              <p className="mt-0.5 line-clamp-2 text-xs text-white/95 sm:text-sm">
+                {welcomeMessage}
+              </p>
             </div>
           </div>
 
-          <div className="flex flex-col gap-2.5 sm:min-w-80">
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              <div className="rounded-2xl bg-white/15 px-2.5 py-2 text-center backdrop-blur-xs">
-                <div className="flex items-center justify-center gap-1 text-[11px] text-white/90">
-                  <Flame className="h-3.5 w-3.5" />
-                  <span>Série</span>
-                </div>
-                <div className="mt-0.5 text-lg font-extrabold">{state.stats.currentStreak}</div>
-              </div>
-              <div className="rounded-2xl bg-white/15 px-2.5 py-2 text-center backdrop-blur-xs">
-                <div className="flex items-center justify-center gap-1 text-[11px] text-white/90">
+          <div className="flex flex-col gap-2 sm:min-w-72">
+            <div className="grid grid-cols-2 gap-2">
+              <div className="rounded-xl bg-slate-950/20 px-3 py-1.5 text-center">
+                <div className="flex items-center justify-center gap-1 text-[11px] font-semibold text-white/95">
                   <Star className="h-3.5 w-3.5 fill-amber-300 text-amber-200" />
                   <span>Étoiles</span>
                 </div>
-                <div className="mt-0.5 text-lg font-extrabold">
+                <div className="text-base font-extrabold leading-tight">
                   {totalStars.earned}/{totalStars.max}
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={onOpenRewards}
-                className="rounded-2xl bg-white/15 px-2.5 py-2 text-center backdrop-blur-xs transition hover:bg-white/25"
-              >
-                <div className="flex items-center justify-center gap-1 text-[11px] text-white/90">
-                  <span aria-hidden="true">🎋</span>
-                  <span>Bambous</span>
-                </div>
-                <div className="mt-0.5 text-lg font-extrabold">{state.progression.bamboos}</div>
-              </button>
-              <button
-                type="button"
-                onClick={onOpenRewards}
-                className="rounded-2xl bg-white/15 px-2.5 py-2 text-center backdrop-blur-xs transition hover:bg-white/25"
-              >
-                <div className="flex items-center justify-center gap-1 text-[11px] text-white/90">
+              <div className="rounded-xl bg-slate-950/20 px-3 py-1.5 text-center">
+                <div className="flex items-center justify-center gap-1 text-[11px] font-semibold text-white/95">
                   <Trophy className="h-3.5 w-3.5" />
                   <span>Badges</span>
                 </div>
-                <div className="mt-0.5 text-lg font-extrabold">
+                <div className="text-base font-extrabold leading-tight">
                   {unlockedBadgesCount}/{BADGE_CATALOG.length}
                 </div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2.5">
+              <div className="min-w-0 flex-1 rounded-xl bg-slate-950/20 px-2.5 py-1.5">
+                <div className="mb-1 flex items-center justify-between text-[11px] font-bold">
+                  <span>{state.progression.xp} XP</span>
+                  <span>
+                    {levelInfo.currentLevelXp}/{levelInfo.nextLevelXp}
+                  </span>
+                </div>
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-black/25">
+                  <div
+                    className="h-full rounded-full bg-white transition-all duration-500"
+                    style={{
+                      width: `${levelInfo.progressPercent > 0 ? Math.max(4, levelInfo.progressPercent) : 0}%`,
+                    }}
+                  />
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={onOpenRewards}
+                className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-slate-950/25 px-3 text-xs font-bold text-white transition hover:bg-slate-950/35"
+              >
+                <Award className="h-4 w-4 shrink-0" />
+                <span className="hidden sm:inline">Trophées</span>
+                <span className="sm:hidden">Compagnon</span>
               </button>
             </div>
-
-            <div className="rounded-2xl bg-white/15 px-3 py-2 backdrop-blur-xs">
-              <div className="mb-1 flex items-center justify-between text-[11px] font-bold">
-                <span>{state.progression.xp} XP</span>
-                <span>
-                  {levelInfo.currentLevelXp}/{levelInfo.nextLevelXp} XP
-                </span>
-              </div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-black/20">
-                <div
-                  className="h-full rounded-full bg-white transition-all duration-500"
-                  style={{ width: `${Math.max(4, levelInfo.progressPercent)}%` }}
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-white/95">
-            <span className="rounded-full bg-white/15 px-3 py-1 backdrop-blur-xs">
-              🏝️ {adventureSummary.unlockedIslandsCount}/{adventureSummary.totalIslands} îles
-            </span>
-            <span className="rounded-full bg-white/15 px-3 py-1 backdrop-blur-xs">
-              🔦 {adventureSummary.litLighthousesCount}/{adventureSummary.totalIslands} phares
-            </span>
-          </div>
-
-          <button
-            type="button"
-            onClick={onOpenRewards}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-white/20 px-3.5 py-1.5 text-xs font-bold text-white backdrop-blur-xs transition hover:bg-white/30"
-          >
-            <Award className="h-3.5 w-3.5" />
-            <span>Compagnon &amp; Trophées</span>
-          </button>
-        </div>
-      </section>
-
-      {/* Quête Quotidienne & Révision Adaptative */}
-      <section className="rounded-3xl border border-amber-200/80 bg-gradient-to-br from-amber-50/90 via-orange-50/50 to-white p-4 shadow-sm sm:p-5 dark:border-amber-900/60 dark:from-amber-950/35 dark:via-slate-900 dark:to-slate-900">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="space-y-2.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-extrabold text-amber-900 dark:bg-amber-900/60 dark:text-amber-200">
-                <CalendarCheck2 className="h-3.5 w-3.5" />
-                <span>Quête du jour • Révision adaptative</span>
-              </span>
-              {dailyPreview.completedToday ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-extrabold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-                  ✅ Bonus du jour validé
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-xs font-bold text-emerald-700 ring-1 ring-emerald-200 dark:bg-slate-900 dark:text-emerald-300 dark:ring-emerald-800">
-                  🎁 +{DAILY_QUEST_REWARDS[5].bamboos} ou +{DAILY_QUEST_REWARDS[10].bamboos} 🎋 aujourd’hui
-                </span>
-              )}
-            </div>
-
-            <div>
-              <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">
-                {dailyPreview.subtitle}
-              </p>
-            </div>
-
-            {dailyPreview.focuses.length > 0 && (
-              <div className="flex flex-wrap gap-1.5">
-                {dailyPreview.focuses.map((f) => (
-                  <span
-                    key={`${f.moduleId}-${f.difficulty}`}
-                    className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1 text-[11px] font-bold ${
-                      f.signal === 'recent-mistakes'
-                        ? 'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-200'
-                        : f.signal === 'near-star'
-                          ? 'border-amber-200 bg-white text-amber-900 dark:border-amber-800 dark:bg-slate-900 dark:text-amber-200'
-                          : 'border-slate-200 bg-white/80 text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
-                    }`}
-                  >
-                    <Target className="h-3 w-3 shrink-0" />
-                    <span>
-                      {f.moduleTitle} (N{f.difficulty}) • {f.reasonLabel}
-                    </span>
-                  </span>
-                ))}
-              </div>
-            )}
-
-            {/* Bande 7 jours bienveillante */}
-            <div className="flex flex-wrap items-center gap-3 pt-0.5">
-              <div className="flex items-center gap-1" aria-label={`Régularité : ${dailyPreview.daysLast7} jours sur 7`}>
-                {dailyPreview.recentDaysMask.map((d) => (
-                  <div
-                    key={d.dateKey}
-                    title={d.dateKey}
-                    className={`flex h-7 w-7 flex-col items-center justify-center rounded-lg text-[10px] font-extrabold transition ${
-                      d.completed
-                        ? 'bg-emerald-500 text-white shadow-xs'
-                        : d.isToday
-                          ? 'border border-dashed border-amber-400 bg-white text-amber-800 dark:bg-slate-900 dark:text-amber-200'
-                          : 'bg-white/75 text-slate-400 ring-1 ring-slate-200/80 dark:bg-slate-900/70 dark:text-slate-500 dark:ring-slate-800'
-                    }`}
-                  >
-                    {d.dayLabel}
-                  </div>
-                ))}
-              </div>
-              <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-                {dailyPreview.daysLast7}/7 j. cette semaine • {dailyPreview.totalCompleted} quête
-                {dailyPreview.totalCompleted > 1 ? 's' : ''} au total
-              </span>
-            </div>
-          </div>
-
-          <div className="flex shrink-0 flex-wrap gap-2.5 sm:flex-nowrap">
-            <button
-              type="button"
-              onClick={() => onStartDailyQuest(5)}
-              className="mq-accent-btn flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl px-4 text-sm font-extrabold shadow-sm transition active:scale-[0.98] sm:flex-initial"
-            >
-              <span>Express (5 q.)</span>
-              {!dailyPreview.completedToday && (
-                <span className="rounded-full bg-white/20 px-2 py-0.5 text-[11px]">
-                  +{DAILY_QUEST_REWARDS[5].bamboos} 🎋
-                </span>
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={() => onStartDailyQuest(10)}
-              className="flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl border border-amber-300 bg-white px-4 text-sm font-extrabold text-amber-900 shadow-xs transition hover:bg-amber-50 active:scale-[0.98] sm:flex-initial dark:border-amber-700 dark:bg-slate-900 dark:text-amber-200 dark:hover:bg-slate-800"
-            >
-              <span>Complète (10 q.)</span>
-              {!dailyPreview.completedToday && (
-                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800 dark:bg-amber-950 dark:text-amber-300">
-                  +{DAILY_QUEST_REWARDS[10].bamboos} 🎋
-                </span>
-              )}
-            </button>
           </div>
         </div>
       </section>
 
       {/* Sélecteur Carte Aventure / Liste par domaines */}
-      <section className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-2xl border border-slate-200 bg-white p-1 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+      <section className="flex flex-wrap items-center justify-between gap-2.5">
+        <div
+          role="tablist"
+          aria-label="Mode d’affichage des chapitres"
+          className="inline-flex rounded-2xl border border-slate-200 bg-white p-1 shadow-xs dark:border-slate-800 dark:bg-slate-900"
+        >
           <button
             type="button"
+            role="tab"
+            aria-selected={viewMode === 'map'}
             onClick={() => setViewMode('map')}
-            className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold transition sm:text-sm ${
               viewMode === 'map'
                 ? 'mq-accent-btn shadow-xs'
                 : 'text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800'
@@ -465,8 +343,10 @@ export function HomeScreen({
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={viewMode === 'domains'}
             onClick={() => setViewMode('domains')}
-            className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold transition sm:text-sm ${
               viewMode === 'domains'
                 ? 'mq-accent-btn shadow-xs'
                 : 'text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800'
@@ -486,106 +366,8 @@ export function HomeScreen({
       </section>
 
       {viewMode === 'map' ? (
-        <div className="space-y-5">
-          {/* Bandeau Quête principale : La Quête des 6 Phares */}
-          <section
-            className={`rounded-3xl border p-4 shadow-sm sm:p-5 ${
-              questProgress.isLegendVictory
-                ? 'border-amber-300 bg-gradient-to-r from-amber-50 via-yellow-50/80 to-white dark:border-amber-700 dark:from-amber-950/45 dark:via-slate-900 dark:to-slate-900'
-                : questProgress.isMainVictory
-                  ? 'border-indigo-300 bg-gradient-to-r from-indigo-50 via-violet-50/70 to-white dark:border-indigo-800 dark:from-indigo-950/45 dark:via-slate-900 dark:to-slate-900'
-                  : 'border-sky-200/80 bg-gradient-to-r from-sky-50/90 via-indigo-50/50 to-white dark:border-sky-900/60 dark:from-sky-950/40 dark:via-slate-900 dark:to-slate-900'
-            }`}
-          >
-            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-              <div className="space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-3 py-1 text-xs font-extrabold text-white dark:bg-white dark:text-slate-900">
-                    {questProgress.isLegendVictory ? (
-                      <Crown className="h-3.5 w-3.5 text-amber-400 dark:text-amber-600" />
-                    ) : (
-                      <Compass className="h-3.5 w-3.5 text-amber-300 dark:text-sky-600" />
-                    )}
-                    <span>{questProgress.questTitle}</span>
-                  </span>
-                  <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-extrabold text-amber-900 dark:bg-amber-900/60 dark:text-amber-200">
-                    🔦 {questProgress.litCount} / {questProgress.totalLighthouses} phares
-                  </span>
-                  {questProgress.victoryTitle && (
-                    <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-extrabold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-                      🏆 {questProgress.victoryTitle}
-                    </span>
-                  )}
-                </div>
-                <p className="text-xs font-medium text-slate-600 sm:text-sm dark:text-slate-300">
-                  {questProgress.questPremise}
-                </p>
-              </div>
-
-              {questProgress.isMainVictory && (
-                <button
-                  type="button"
-                  onClick={() => setDiplomaOpen(true)}
-                  className="mq-accent-btn flex h-10 shrink-0 items-center justify-center gap-2 rounded-2xl px-4 text-xs font-extrabold shadow-sm transition hover:brightness-105"
-                >
-                  <Trophy className="h-4 w-4" />
-                  <span>Voir mon diplôme</span>
-                </button>
-              )}
-            </div>
-
-            {/* 6 lanternes cliquables + Prochain cap */}
-            <div className="mt-3 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Avancement des 6 phares">
-                {questProgress.beacons.map((b) => {
-                  const isCurrent = selectedIslandStatus.island.id === b.islandId;
-                  return (
-                    <button
-                      key={b.islandId}
-                      type="button"
-                      onClick={() => setSelectedIslandId(b.islandId)}
-                      title={`${b.name} (${b.mathSubtitle}) — ${
-                        b.lighthouseLit
-                          ? 'Phare allumé'
-                          : b.lighthouseUnlocked
-                            ? 'Défi du Phare prêt !'
-                            : b.accessible
-                              ? 'Île ouverte'
-                              : 'Île verrouillée'
-                      }`}
-                      className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1 text-[11px] font-bold transition ${
-                        b.lighthouseLit
-                          ? 'border-amber-300 bg-amber-100 text-amber-950 dark:border-amber-700 dark:bg-amber-900/60 dark:text-amber-100'
-                          : b.lighthouseUnlocked
-                            ? 'border-sky-300 bg-sky-100 text-sky-900 dark:border-sky-700 dark:bg-sky-900/60 dark:text-sky-100'
-                            : b.accessible
-                              ? 'border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
-                              : 'border-slate-200/70 bg-slate-100/70 text-slate-400 dark:border-slate-800 dark:bg-slate-900/50 dark:text-slate-500'
-                      } ${isCurrent ? 'ring-2 ring-[var(--mq-accent)] ring-offset-1 dark:ring-offset-slate-950' : ''}`}
-                    >
-                      <span aria-hidden="true">
-                        {b.lighthouseLit ? '🔦' : b.lighthouseUnlocked ? '✨' : b.accessible ? '🏮' : '🔒'}
-                      </span>
-                      <span>{b.shortName}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setSelectedIslandId(questProgress.nextTargetIslandId)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200/90 bg-white/90 px-3 py-1.5 text-left text-xs font-semibold text-slate-700 transition hover:bg-white dark:border-slate-700 dark:bg-slate-900/80 dark:text-slate-200 dark:hover:bg-slate-900"
-              >
-                <Target className="h-3.5 w-3.5 shrink-0 text-[var(--mq-accent)]" />
-                <span>
-                  <strong>Prochain cap :</strong> {questProgress.nextStepLabel}
-                </span>
-              </button>
-            </div>
-          </section>
-
-          {/* Carte SVG de l'Archipel */}
+        <div className="space-y-4">
+          {/* Carte de l'Archipel immédiatement au-dessus du pli avec bandeau Phares intégré */}
           <ArchipelagoMap
             statuses={islandStatuses}
             selectedIslandId={selectedIslandStatus.island.id}
@@ -594,7 +376,160 @@ export function HomeScreen({
             equippedSpecies={state.progression.equippedSpecies}
             equippedAccessory={state.progression.equippedAccessory}
             onSelectIsland={(id) => setSelectedIslandId(id)}
+            headerSlot={
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-3 py-1 text-xs font-extrabold text-white dark:bg-amber-400/20 dark:text-amber-200 dark:ring-1 dark:ring-amber-400/40">
+                    {questProgress.isLegendVictory ? (
+                      <Crown className="h-3.5 w-3.5 text-amber-400 dark:text-amber-300" />
+                    ) : (
+                      <Compass className="h-3.5 w-3.5 text-amber-300" />
+                    )}
+                    <span>{questProgress.questTitle}</span>
+                  </span>
+                  <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-extrabold text-amber-900 dark:bg-amber-900/75 dark:text-amber-100">
+                    🔦 {questProgress.litCount} / {questProgress.totalLighthouses} phares
+                  </span>
+                  {questProgress.victoryTitle && (
+                    <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-extrabold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                      🏆 {questProgress.victoryTitle}
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedIslandId(questProgress.nextTargetIslandId)}
+                    className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-left text-xs font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                  >
+                    <Target className="h-3.5 w-3.5 shrink-0 text-[var(--mq-accent)]" />
+                    <span>
+                      <strong>Prochain cap :</strong> {questProgress.nextStepLabel}
+                    </span>
+                  </button>
+
+                  {questProgress.isMainVictory && (
+                    <button
+                      type="button"
+                      onClick={() => setDiplomaOpen(true)}
+                      className="mq-accent-btn inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold shadow-xs transition hover:brightness-105"
+                    >
+                      <Trophy className="h-3.5 w-3.5" />
+                      <span>Voir mon diplôme</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            }
           />
+
+          {/* Quête Quotidienne compacte (1 CTA + sélecteur 5 q. / 10 q.) */}
+          <section className="rounded-3xl border border-amber-200/80 bg-gradient-to-br from-amber-50/90 via-orange-50/50 to-white p-4 shadow-sm sm:p-5 dark:border-amber-900/60 dark:from-amber-950/35 dark:via-slate-900 dark:to-slate-900">
+            <div className="flex flex-col gap-3.5 lg:flex-row lg:items-center lg:justify-between">
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-extrabold text-amber-900 dark:bg-amber-900/75 dark:text-amber-100">
+                    <CalendarCheck2 className="h-3.5 w-3.5" />
+                    <span>Quête du jour</span>
+                  </span>
+                  {dailyPreview.completedToday ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-extrabold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                      ✅ Validée aujourd’hui
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-xs font-bold text-emerald-800 ring-1 ring-emerald-200 dark:bg-slate-900 dark:text-emerald-300 dark:ring-emerald-800">
+                      🎁 +{DAILY_QUEST_REWARDS[dailyLength].bamboos} 🎋 aujourd’hui
+                    </span>
+                  )}
+                </div>
+
+                <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">
+                  {dailyPreview.subtitle}
+                </p>
+
+                {dailyPreview.focuses.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {dailyPreview.focuses.map((f) => (
+                      <span
+                        key={`${f.moduleId}-${f.difficulty}`}
+                        className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1 text-[11px] font-bold ${
+                          f.signal === 'recent-mistakes'
+                            ? 'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-200'
+                            : f.signal === 'near-star'
+                              ? 'border-amber-200 bg-white text-amber-900 dark:border-amber-800 dark:bg-slate-900 dark:text-amber-200'
+                              : 'border-slate-200 bg-white/80 text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+                        }`}
+                      >
+                        <Target className="h-3 w-3 shrink-0" />
+                        <span>
+                          {f.moduleTitle} (N{f.difficulty}) • {f.reasonLabel}
+                        </span>
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center gap-3 pt-0.5">
+                  <div className="flex items-center gap-1" aria-label={`Régularité : ${dailyPreview.daysLast7} jours sur 7`}>
+                    {dailyPreview.recentDaysMask.map((d) => (
+                      <div
+                        key={d.dateKey}
+                        title={d.dateKey}
+                        className={`flex h-7 w-7 flex-col items-center justify-center rounded-lg text-[10px] font-extrabold transition ${
+                          d.completed
+                            ? 'bg-emerald-500 text-white shadow-xs'
+                            : d.isToday
+                              ? 'border border-dashed border-amber-400 bg-white text-amber-800 dark:bg-slate-900 dark:text-amber-200'
+                              : 'bg-white/75 text-slate-500 ring-1 ring-slate-200/80 dark:bg-slate-900/70 dark:text-slate-400 dark:ring-slate-800'
+                        }`}
+                      >
+                        {d.dayLabel}
+                      </div>
+                    ))}
+                  </div>
+                  <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                    {dailyPreview.daysLast7}/7 j. • {dailyPreview.totalCompleted} quête
+                    {dailyPreview.totalCompleted > 1 ? 's' : ''}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center">
+                <div
+                  role="group"
+                  aria-label="Durée de la quête du jour"
+                  className="inline-flex rounded-xl border border-amber-200 bg-white p-1 dark:border-amber-800/80 dark:bg-slate-900"
+                >
+                  {([5, 10] as const).map((len) => (
+                    <button
+                      key={len}
+                      type="button"
+                      aria-pressed={dailyLength === len}
+                      onClick={() => setDailyLength(len)}
+                      className={`min-h-10 rounded-lg px-3 text-xs font-extrabold transition ${
+                        dailyLength === len
+                          ? 'bg-amber-100 text-amber-950 dark:bg-amber-900/80 dark:text-amber-100'
+                          : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+                      }`}
+                    >
+                      {len} q.
+                      {!dailyPreview.completedToday ? ` (+${DAILY_QUEST_REWARDS[len].bamboos})` : ''}
+                    </button>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => onStartDailyQuest(dailyLength)}
+                  className="mq-accent-btn flex min-h-12 items-center justify-center gap-2 rounded-2xl px-5 text-sm font-extrabold shadow-sm transition active:scale-[0.98]"
+                >
+                  <span>Lancer la quête</span>
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          </section>
 
           {/* Détail de l'île sélectionnée */}
           <section className="space-y-4 rounded-3xl border border-slate-200/90 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
@@ -727,7 +662,7 @@ export function HomeScreen({
                 <button
                   type="button"
                   onClick={() => onStartLighthouse(selectedIslandStatus.island.id)}
-                  className={`mt-2.5 rounded-xl px-4 py-2 text-xs font-bold text-white shadow-xs transition ${
+                  className={`mt-2.5 min-h-11 rounded-xl px-4 py-2 text-xs font-bold text-white shadow-xs transition ${
                     selectedIslandStatus.lighthouseLit
                       ? 'bg-amber-600 hover:bg-amber-700'
                       : 'bg-sky-600 hover:bg-sky-700'
@@ -796,7 +731,7 @@ export function HomeScreen({
               <button
                 type="button"
                 onClick={() => setSelectedDomain('all')}
-                className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+                className={`min-h-11 shrink-0 rounded-full px-4 py-2 text-xs font-bold transition ${
                   selectedDomain === 'all'
                     ? 'mq-accent-btn shadow-xs'
                     : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
@@ -814,7 +749,7 @@ export function HomeScreen({
                     key={dom.id}
                     type="button"
                     onClick={() => setSelectedDomain(dom.id)}
-                    className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+                    className={`min-h-11 shrink-0 rounded-full px-4 py-2 text-xs font-bold transition ${
                       selected
                         ? 'mq-accent-btn shadow-xs'
                         : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'

@@ -1,11 +1,11 @@
-import { useEffect } from 'react';
+import { useRef } from 'react';
 import { Award, Crown, Flame, Sparkles, Star, Trophy, X } from 'lucide-react';
 import type { MainQuestProgress } from '../core/adventure';
-import { BACK_OVERLAY_EVENT } from '../core/capacitorBridge';
 import { BADGE_CATALOG, getLevelInfo } from '../core/progression';
 import { getActiveMascotName, getTotalStars } from '../core/storage';
 import type { AppState } from '../core/types';
 import { MascotAvatar } from './MascotAvatar';
+import { useDialogA11y } from './useDialogA11y';
 
 interface QuestDiplomaModalProps {
   state: AppState;
@@ -14,24 +14,13 @@ interface QuestDiplomaModalProps {
 }
 
 export function QuestDiplomaModal({ state, quest, onClose }: QuestDiplomaModalProps) {
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onClose();
-      }
-    };
-    const onBackOverlay = (e: Event) => {
-      e.preventDefault();
-      onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    window.addEventListener(BACK_OVERLAY_EVENT, onBackOverlay);
-    return () => {
-      window.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener(BACK_OVERLAY_EVENT, onBackOverlay);
-    };
-  }, [onClose]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogA11y({
+    containerRef: dialogRef,
+    onClose,
+    closeOnEscape: true,
+    closeOnBackOverlay: true,
+  });
 
   const studentName = state.profile.name.trim() || 'Élève';
   const mascotName = getActiveMascotName(state);
@@ -51,7 +40,9 @@ export function QuestDiplomaModal({ state, quest, onClose }: QuestDiplomaModalPr
       }}
     >
       <div
-        className={`animate-pop-in relative flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border-2 bg-white shadow-2xl dark:bg-slate-900 ${
+        ref={dialogRef}
+        tabIndex={-1}
+        className={`animate-pop-in relative flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border-2 bg-white shadow-2xl dark:bg-slate-900 ${
           isLegend
             ? 'border-amber-400 shadow-amber-500/20'
             : 'border-indigo-300 dark:border-indigo-700'
@@ -69,7 +60,7 @@ export function QuestDiplomaModal({ state, quest, onClose }: QuestDiplomaModalPr
             type="button"
             onClick={onClose}
             aria-label="Fermer le diplôme"
-            className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 text-white transition hover:bg-white/25"
+            className="absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-xl bg-slate-950/25 text-white transition hover:bg-slate-950/40"
           >
             <X className="h-4 w-4" />
           </button>

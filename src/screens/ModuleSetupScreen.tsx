@@ -72,7 +72,7 @@ export function ModuleSetupScreen({
           <button
             type="button"
             onClick={onBack}
-            className="flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 shadow-xs hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
+            className="flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-semibold text-slate-700 shadow-xs hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>Accueil</span>
@@ -99,7 +99,7 @@ export function ModuleSetupScreen({
           <button
             type="button"
             onClick={() => setMemoOpen(true)}
-            className="mq-accent-pill flex h-10 items-center gap-2 rounded-xl px-3.5 text-sm font-bold shadow-xs transition hover:brightness-95"
+            className="mq-accent-pill flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-bold shadow-xs transition hover:brightness-95"
           >
             <BookOpen className="h-4 w-4" />
             <span>Mémo du chapitre</span>
@@ -184,19 +184,22 @@ export function ModuleSetupScreen({
         </h2>
         <div
           className={`grid gap-2.5 ${
-            module.modes.length === 2 || module.modes.length === 4
+            module.modes.length === 2 || module.modes.length === 4 || module.modes.length === 5
               ? 'sm:grid-cols-2'
               : 'sm:grid-cols-3'
           }`}
         >
-          {module.modes.map((m) => {
+          {module.modes.map((m, idx) => {
             const active = mode === m.id;
+            const spanFull = module.modes.length === 5 && idx === 0;
             return (
               <button
                 key={m.id}
                 type="button"
                 onClick={() => setMode(m.id)}
                 className={`rounded-2xl border p-3.5 text-left transition ${
+                  spanFull ? 'sm:col-span-2' : ''
+                } ${
                   active
                     ? 'mq-accent-card-active'
                     : 'border-slate-200 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900'
@@ -238,15 +241,17 @@ export function ModuleSetupScreen({
         </div>
       </section>
 
-      <button
-        type="button"
-        disabled={!canStart}
-        onClick={() => canStart && onStart({ difficulty: activeDifficulty, mode, length })}
-        className="mq-accent-btn flex h-14 w-full items-center justify-center gap-2 rounded-2xl text-lg font-extrabold shadow-lg transition active:scale-[0.99] disabled:opacity-50"
-      >
-        <Play className="h-5 w-5 fill-current" />
-        <span>C’est parti !</span>
-      </button>
+      <div className="sticky bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20 sm:static">
+        <button
+          type="button"
+          disabled={!canStart}
+          onClick={() => canStart && onStart({ difficulty: activeDifficulty, mode, length })}
+          className="mq-accent-btn flex h-14 w-full items-center justify-center gap-2 rounded-2xl text-lg font-extrabold shadow-lg transition active:scale-[0.99] disabled:opacity-50"
+        >
+          <Play className="h-5 w-5 fill-current" />
+          <span>C’est parti !</span>
+        </button>
+      </div>
 
       {memoOpen && memo && (
         <Suspense fallback={null}>
